@@ -111,6 +111,12 @@ export interface Job {
 export type NetworkTier = "High" | "Medium" | "Low";
 export interface NetworkPerson {
   id: number;
+  // The tier shown (null: not listed), ours before your own choice, and your choice (asked 2026-11-20).
+  tier: NetworkTier | null;
+  auto_tier: NetworkTier | null;
+  priority: NetworkTier | "Not listed" | null;
+  // Added by hand on My Network, not from Connections.csv.
+  manual: boolean;
   name: string;
   url: string | null;
   company: string | null;
@@ -235,6 +241,8 @@ export interface ScoredJob extends Job {
   source_is_board?: number | boolean | null;
   // All Jobs only: its status on My Jobs, or null when it isn't there.
   application_status?: ApplicationStatus | null;
+  // Its Interest and Fit are the person's own rating (core/ratings.py).
+  rated_by_you?: boolean;
 }
 
 export interface DigestEntry extends ScoredJob {
@@ -850,6 +858,18 @@ export const api = {
       >
     >(`/api/jobs/${id}/score`, { method: "POST" }),
 
+  // The person's own Interest and Fit for a job (asked 2026-11-19).
+  rateJob: (id: number, interest_fit: string, candidate_fit: string, note?: string) =>
+    request<
+      Pick<ScoredJob, "interest_fit" | "interest_score" | "candidate_fit" | "candidate_fit_score"> & {
+        rated_by_you: boolean;
+      }
+    >(`/api/jobs/${id}/rating`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interest_fit, candidate_fit, note }),
+    }),
+
   getRankedJobs: () => request<RankedJob[]>("/api/jobs/ranked"),
   // {job id: description}, loaded after the list for All Jobs' search box.
   getRankedDescriptions: () => request<Record<string, string>>("/api/jobs/ranked/descriptions"),
@@ -933,6 +953,21 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, reached }),
+    }),
+  // Add one person by hand, without a new upload (asked 2026-11-20).
+  addContact: (body: { name: string; url: string; position?: string; company?: string }) =>
+    request<NetworkOverview & { added_id: number }>("/api/network/contacts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  removeContact: (id: number) => request<NetworkOverview>(`/api/network/contacts/${id}`, { method: "DELETE" }),
+  // Your own priority for a person; null goes back to the automatic tier.
+  setNetworkPriority: (id: number, priority: NetworkTier | "Not listed" | null) =>
+    request<NetworkOverview>("/api/network/priority", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, priority }),
     }),
   peopleAtJob: (jobId: number) => request<PersonAtJob[]>(`/api/network/job/${jobId}`),
 

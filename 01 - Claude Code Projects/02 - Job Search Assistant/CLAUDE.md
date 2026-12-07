@@ -286,6 +286,25 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   experience) and Low (few/none of the hard requirements), and says to name specific, serious
   mismatches with several hard requirements in the rationale. Jobs scored before keep their old
   ratings until rescored (Settings' "Rescore your jobs").
+- **Your ratings** (D-039, asked 2026-11-19; `core/ratings.py`). The Interest and Fit chips on job
+  cards and the expanded card are buttons (`RatingChips` in `ScoredJobCard.tsx`, a "✎" on hover):
+  a click opens `RateDialog`, High/Med/Low for each plus an optional "Why?", saved by
+  `PUT /api/jobs/{id}/rating`.
+  - `ratings.correct()` writes a new `job_scores` row with `model = 'you'` (`USER_MODEL`), copying
+    the latest score's summary and rationale. A label left as it was keeps its 0-100 number; a
+    changed one gets its band's middle (`BAND_MIDDLE`: 83/50/17). It also writes a
+    `rating_corrections` row (from/to labels, note; in `PER_USER_TABLES`). An unscored job is a 400,
+    another person's a 404.
+  - Every page reads the latest score, so all follow at once: a rating to Low takes a job off New &
+    Noteworthy (the card leaves too, `onRatedLow`) and the email. `rated_by_you` comes back on the
+    digest, `/api/jobs/ranked` and the job route; a chip of yours has a dot and "(yours)".
+  - Learning: `scoring._corrections_text()` puts the last 25 corrections (newest first, by id) in the
+    cached context under "Where they corrected our ratings", and `SYSTEM_PROMPT` says to follow the
+    pattern (interest = what they want, fit = how they judge their qualifications). Re-picking our
+    own rating is recorded as "they agreed". The preference profile reads them as a strong signal,
+    and they count toward its rebuild threshold.
+  - Their rating stays: rescores skip those jobs (`ratings.rated_job_ids()`, also out of the count
+    and estimate), and "Score this job" is a 409. My Jobs' table chips and the demo stay plain badges.
 - **Reasons for passing** (D-038, asked 2026-11-18). "Not Interested" opens `WhyNotDialog`
   (`ScoredJobCard.tsx`): quick reasons (`PASS_REASONS`, multi-select chips) and "Anything else?",
   joined into the feedback's `note` ("Too senior; Location — I want a hands-on role"; trimmed, at
@@ -633,6 +652,24 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
     yet" filter beside the search. A new upload replaces the `connections` rows, so marks live in the
     `network_reached_out` setting keyed by `person_key()` (the LinkedIn profile URL, else name +
     organization) and survive re-uploads; each row carries `reached_out` (the date).
+  - **Add a contact, your own priority, search everywhere** (asked 2026-11-20).
+    - "+ Add a contact" (`AddContact`, a blue button at the top right of "Who to reach out to")
+      asks for name, LinkedIn link (required, http(s)), title and organization. `POST
+      /api/network/contacts` → `network.add_contact()` inserts a `connections` row with `manual = 1`
+      (a MIGRATIONS ALTER); a person already there (by `person_key`) is a 400. If their organization
+      isn't rated yet, `_rate_one()` rates just its name with the same Haiku call (a fraction of a
+      cent); a failure leaves it unrated. The card shows once loaded even with no upload.
+    - A new upload (`replace_connections`) and "Remove them" delete only uploaded rows. A hand-added
+      person the file also has (same `person_key`) is replaced by the file's row. Hand-added people
+      have a "×" (`DELETE /api/network/contacts/{id}`, 404 for an uploaded one).
+    - **Priority** column: `PrioritySelect`, "Auto: <our tier>" or High / Medium / Low / Not
+      listed. `POST /api/network/priority` keeps it in the `network_priority` setting by
+      `person_key`, so it survives uploads. `overview()` and `people_at()` apply it
+      (`_with_priority`); rows carry `tier`, `auto_tier`, `priority`, `manual`, and an overridden
+      row's why reads "You set this to High (we'd say Medium: ...)". A colleague with a priority
+      set is listed. An organization suggestion's tier follows its best person, overrides included.
+    - Typing in the search looks in every tier, Not listed included ("Searching every tier"); the
+      outreach button follows each row's own tier.
   - **Second person:** Claude's organization reasons are asked for in the second person ("fits your
     civic data work"); `RATINGS_VERSION` 3 offers "Re-rate organizations" to rewrite saved ones. The
     fixed title notes read "Hires for the team" and "A leader there".
@@ -1017,6 +1054,12 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   `create_application` directly, swallowing a 409 so re-confirming is a no-op) rather than adding
   it to the digest, since pasting a job you already found *is* the interest signal, not a "new and
   noteworthy" discovery.
+  "Paste the full text instead" also asks for the posting's link (required in the form, asked
+  2026-11-19), sent as `url` with `raw_text`: the text is what's read, the link is kept on the job
+  (so its card links to the posting) and is checked against your sources before the paid read,
+  like a pasted URL. `_web_address()` in `api/jobs.py` requires http(s) (422 otherwise); the
+  review card ("Review before scoring") shows the link, editable (`JobUpdateRequest.url`; blank
+  leaves it as it was). The API still takes text alone, for scripts and tests.
 - **Onboarding** (`pages/OnboardingPage.tsx`, route `/onboarding`) is a 7-step wizard: current
   resume (required) → "What are you looking for?" → recent cover letter (upload, or "Write one for
   me") → older docs (multi-file, uploaded as archived, kind guessed by the same "cover"-in-filename
