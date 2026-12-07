@@ -48,7 +48,7 @@ dev:             ## frontend dev server with API proxy (run `make serve` in anot
 docker:
 	docker build -t goodrec .
 
-# ---- Cloud Run (one warm instance to avoid cold starts). Needs `gcloud auth login`; builds remotely with Cloud Build, no local Docker.
+# ---- Cloud Run (scales to zero when idle; a cold start shows a loading screen, D-061). Needs `gcloud auth login`; builds remotely with Cloud Build, no local Docker.
 # The GCP project id lives in .deploy.local.mk (git-ignored), e.g. `GCP_PROJECT := my-project`, so it isn't published.
 -include .deploy.local.mk
 GCP_PROJECT ?= $(error set GCP_PROJECT in .deploy.local.mk or on the command line)
@@ -58,13 +58,16 @@ IMAGE        = $(GCP_REGION)-docker.pkg.dev/$(GCP_PROJECT)/goodrec/app
 deploy:          ## build the image in Cloud Build and deploy to Cloud Run (uploads artifacts/)
 	@if [ -n "$$GOODREC_ARTIFACTS$$GOODREC_DATA$$GOODREC_CONFIG$$GOODREC_EVAL$$GOODREC_ROOT" ]; then \
 	  echo "deploy: refusing to deploy with experiment settings in the environment (GOODREC_*); unset them first."; exit 1; fi
+	@if grep -rlq '^version https://git-lfs' demo config; then \
+	  echo "deploy: these files are Git LFS placeholders, not the real files:"; grep -rl '^version https://git-lfs' demo config; \
+	  echo "run 'git lfs install && git lfs pull' first."; exit 1; fi
 	@python3 -c "import json; m = json.load(open('artifacts/manifest.json')); print('deploy: shipping artifacts/ built', m.get('created'), '-', m.get('counts', {}))"
 	python3 scripts/code_links.py
 	python3 scripts/build_changelog.py
 	python3 scripts/build_evaluations.py
 	gcloud builds submit --project $(GCP_PROJECT) --region $(GCP_REGION) --tag $(IMAGE) .
 	gcloud run deploy goodrec --project $(GCP_PROJECT) --region $(GCP_REGION) --image $(IMAGE) \
-	  --memory 1Gi --cpu 1 --cpu-boost --min-instances 1 --max-instances 3 --concurrency 20 \
+	  --memory 1Gi --cpu 1 --cpu-boost --min-instances 0 --max-instances 3 --concurrency 20 \
 	  --allow-unauthenticated $(CHAT_SECRET_FLAG)
 
 # Assistant tab: the Anthropic key lives in Secret Manager; deploy mounts it only if the secret exists.

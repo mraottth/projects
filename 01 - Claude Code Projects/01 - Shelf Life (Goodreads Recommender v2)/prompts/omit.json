@@ -69,5 +69,6 @@
  "fe7c091a-211": "operational: a commit, push, merge or deploy request",
  "fe7c091a-212": "operational: rotating the Assistant's API key",
  "fe7c091a-213": "operational: rotating the Assistant's API key",
- "fe7c091a-214": "operational: rotating the Assistant's API key"
+ "fe7c091a-214": "operational: rotating the Assistant's API key",
+ "81e316a2-013": "operational: a commit, push, merge or deploy request"
 }

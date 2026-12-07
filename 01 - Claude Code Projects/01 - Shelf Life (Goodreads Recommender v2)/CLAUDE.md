@@ -20,7 +20,7 @@ make serve           # uvicorn on :8000; serves frontend/dist if built
 make frontend        # npm install + build frontend/dist
 make dev             # Vite dev server (proxies /api to :8000); run `make serve` alongside
 make chat-secret     # once: store $ANTHROPIC_API_KEY in Secret Manager (make deploy mounts it if present)
-make deploy          # Cloud Build + Cloud Run (GCP project from the git-ignored `.deploy.local.mk`, us-central1, min 1 warm instance); uploads artifacts/ via .gcloudignore
+make deploy          # Cloud Build + Cloud Run (GCP project from the git-ignored `.deploy.local.mk`, us-central1, scales to zero when idle: no warm instance, D-061); uploads artifacts/ via .gcloudignore
 
 PYTHONPATH=src uv run pytest tests/test_api.py::test_filters -q         # single test
 PYTHONPATH=src uv run python -m goodrec.pipeline.s07_item_knn --force   # re-run one stage (stages skip if outputs exist)
@@ -76,6 +76,7 @@ This project's history is public: every prompt, decision and commit shows on the
   - `similar_readers.py` does nearest users in ALS space, then aggregates their actual shelves from `readers_csr.npz` into per-book scores keyed `(sort, relative)`: popularity = weighted reach / smoothed lift over the global read rate; rating = shrunk neighbor average / shrunk difference from the Goodreads average. The API's "From similar readers" list (`readers_sort` popularity | rating | predicted, `readers_relative`; the predicted sort is the calibrated prediction, minus the Goodreads average when relative) ranks over books any neighbor read (rating: at least `max(5, M/100)` neighbor raters). It replaced the separate Popular and Top rated tabs (D-057); old `tab=popular` / `tab=top-rated` links map to it.
   - Serving needs numpy/scipy (plus `anthropic` for the Assistant). `implicit` and polars are pipeline-only dependency groups.
 - `src/goodrec/api/`: FastAPI.
+  - **Cold start:** `lifespan()` loads the artifacts in a background thread (`Startup`), so the server answers (and serves the page) within a second or two. Until they're in, every `/api/*` route but `/api/health` answers 503 with `status: "warming"` (or `"error"` if loading failed; the error is only logged). `/api/health?wait=N` long-polls (≤ 20 s) until ready: the frontend's `components/Warmup.tsx` (`WarmupGate` in `main.tsx`) shows a "Waking up Shelf Life…" screen while warming and re-mounts the app when ready. The long-poll matters on Cloud Run, which only gives an instance CPU while a request is in flight. Tests that use the real app wait on `startup.ready` (see the `client` fixture).
   - **Public ids are Goodreads `work_id`s**, mapped to `work_idx` in `catalog.py`, so browser-stored ratings survive rebuilds.
   - Per-user model scores are LRU-cached by ratings hash (`main.py`), so filter/tab changes only re-filter.
   - CSV import matching (`matching.py`): Book Id → edition table, then ISBN, then normalized title + author last name (`core/textnorm.py`). Title matches **must** also match an author (main or additional). A title-only fallback matched post-2017 books to unrelated same-titled books, e.g. *The Anarchy* (Dalrymple) → *Anarchy* (Jaymin Eve).
