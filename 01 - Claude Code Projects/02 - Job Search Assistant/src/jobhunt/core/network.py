@@ -24,6 +24,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from jobhunt.core.gone import not_gone_sql
 from jobhunt.core.job_merge import norm_org
 from jobhunt.core.llm import LLMError, cache_tokens, get_client, llm_error_boundary, log_call
 from jobhunt.core.profile import get_current_candidate_profile
@@ -330,7 +331,7 @@ def _jobs_by_org(conn, uid: int) -> dict[str, list[dict]]:
     aside by the relevance check."""
     desired = _desired_words()
     rows = conn.execute(
-        """SELECT j.id, j.title, j.company, js.interest_fit, js.candidate_fit,
+        f"""SELECT j.id, j.title, j.company, js.interest_fit, js.candidate_fit,
                   a.status AS application_status, q.screen
              FROM jobs j
              LEFT JOIN job_scores js ON js.id = (
@@ -339,7 +340,8 @@ def _jobs_by_org(conn, uid: int) -> dict[str, list[dict]]:
              LEFT JOIN scoring_queue q ON q.job_id = j.id AND q.user_id = :uid
             WHERE a.id IS NOT NULL
                OR (j.status = 'active' AND j.source_id IN
-                   (SELECT source_id FROM source_follows WHERE user_id = :uid))""",
+                   (SELECT source_id FROM source_follows WHERE user_id = :uid)
+                   AND {not_gone_sql(":uid", "j.id")})""",
         {"uid": uid},
     ).fetchall()
     by_org: dict[str, list[dict]] = {}

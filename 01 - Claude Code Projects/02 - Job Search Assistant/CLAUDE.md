@@ -318,6 +318,17 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   the cache. The preference profile's prompt weighs a not_interested note heavily and turns recurring
   reasons into patterns; reasons count toward its rebuild threshold like any mark. Jobs already
   scored keep their ratings until rescored. The relevance check doesn't read them (yet).
+- **"It's no longer posted"** (D-040, asked 2026-12-08; `core/gone.py`). For a job a board still
+  lists after the employer took it down. The Not Interested dialog (`WhyNotDialog`'s
+  `.why-not-gone` block) and the run audit's Not Interested offer it; `POST /api/jobs/{id}/gone`
+  (404 for a job the person can't see) adds a per-person `job_gone` row (in `PER_USER_TABLES`), and
+  `DELETE` undoes it (the card shows "Hidden ... · Undo"; `GET /api/jobs/{id}` returns `gone`). It
+  is **not** feedback, so scoring's passed reasons, the preference profile and its rebuild count
+  never see it. `gone.not_gone_sql(user, job)` is added to every place a dismissed job is hidden:
+  `queue.STILL_WANTED_SQL` (queue, relevance check, run audit), `digest.NOT_DISMISSED_SQL` (New &
+  Noteworthy, email), `api/jobs.RANKED_WHERE` (All Jobs), the All Jobs rescore and My Network's
+  job lookup. Per person, since the job row is shared; `merge_into` moves a pasted job's mark (and
+  now its `rating_corrections`) to the source copy.
 - **Scoring cost experiment** (asked 2026-11-03; `core/scoring_experiment.py`, the Admin page's
   last card, `GET`/`POST /api/admin/scoring-experiment`). A score costs about 2-3 cents, mostly
   output (reasoning at effort "medium" plus a free-length rationale), then the whole posting.

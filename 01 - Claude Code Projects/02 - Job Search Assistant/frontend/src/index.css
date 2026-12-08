@@ -1171,3 +1171,8 @@ button.rating-chip.yours::before {
 .priority-select { font-size: 0.82rem; padding: 3px 6px; field-sizing: content; }
 .priority-select.yours { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .remove-contact { margin-left: 6px; text-decoration: none; color: var(--ink-2); }
+
+/* ---------- "It's no longer posted" (asked 2026-12-08) */
+.why-not-gone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--ring); }
+.why-not-gone p { margin: 0 0 8px; }
+.job-gone-card { padding-top: 12px; padding-bottom: 12px; }

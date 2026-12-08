@@ -25,6 +25,7 @@ NOT_RECORDED = {
     "/api/network/priority",
     "/api/digest/run-audit?{}",  # the card is hidden in the demo
     "/api/jobs/{}/rating",  # write-only: the demo shows plain badges
+    "/api/jobs/{}/gone",  # write-only: hidden in the demo
     "/api/digest/run-calendar?{}",  # its calendar, likewise
     "/api/network/job/{}",
     "/api/access/request",

@@ -881,6 +881,10 @@ export const api = {
 
   getDigestDates: () => request<string[]>("/api/digest/dates"),
 
+  // "It's no longer posted" (asked 2026-12-08): hides the job for you, with no feedback recorded.
+  markJobGone: (jobId: number) => request<{ gone: true }>(`/api/jobs/${jobId}/gone`, { method: "POST" }),
+  unmarkJobGone: (jobId: number) => request<{ gone: false }>(`/api/jobs/${jobId}/gone`, { method: "DELETE" }),
+
   submitFeedback: (jobId: number, interested: "interested" | "not_interested" | "maybe", note?: string) =>
     request<{ ok: true }>(`/api/jobs/${jobId}/feedback`, {
       method: "POST",

@@ -144,6 +144,7 @@ PER_USER_TABLES = (
     "runs",
     "connections",
     "rating_corrections",
+    "job_gone",
 )
 ADMIN_ID = 1
 PLACEHOLDER_ADMIN_EMAIL = "admin@localhost"

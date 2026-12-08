@@ -291,6 +291,16 @@ CREATE INDEX IF NOT EXISTS idx_jobby_messages_thread ON jobby_messages(thread_id
 -- Where the person changed a job's Interest or Fit (asked 2026-11-19; core/ratings.py). The new
 -- rating itself is a job_scores row with model 'you'; this keeps what it was changed from, and why,
 -- which scoring and the preference profile learn from.
+-- Jobs a person marked as no longer posted (asked 2026-12-08): a board still lists one the
+-- employer took down. Hidden for them everywhere, and never a signal about what they want.
+CREATE TABLE IF NOT EXISTS job_gone (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    job_id INTEGER NOT NULL REFERENCES jobs(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(user_id, job_id)
+);
+
 CREATE TABLE IF NOT EXISTS rating_corrections (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),

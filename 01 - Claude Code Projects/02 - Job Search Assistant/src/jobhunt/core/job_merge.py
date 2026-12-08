@@ -242,6 +242,11 @@ def _merge(conn, pasted: int, source: int, uid: int) -> None:
              AND digest_date IN (SELECT digest_date FROM digest_entries WHERE user_id = ? AND job_id = ?)""",
         (uid, pasted, uid, source),
     )
+    # One "no longer posted" mark per person and job: keep one, on the source copy.
+    conn.execute(
+        "UPDATE OR IGNORE job_gone SET job_id = ? WHERE user_id = ? AND job_id = ?", (source, uid, pasted)
+    )
+    conn.execute("DELETE FROM job_gone WHERE job_id = ?", (pasted,))
     for table in (
         "scoring_queue",
         "digest_entries",
@@ -249,6 +254,7 @@ def _merge(conn, pasted: int, source: int, uid: int) -> None:
         "feedback",
         "generated_documents",
         "llm_calls",
+        "rating_corrections",
     ):
         conn.execute(f"UPDATE {table} SET job_id = ? WHERE job_id = ?", (source, pasted))
 

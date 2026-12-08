@@ -1,6 +1,7 @@
 from datetime import date
 
 from jobhunt.core import dealbreakers
+from jobhunt.core.gone import not_gone_sql
 from jobhunt.core.generic_postings import is_generic_posting
 from jobhunt.core.settings import get_settings
 from jobhunt.db.connection import get_db
@@ -17,9 +18,9 @@ GOOD_RATINGS = ("High", "Med")
 # and a posting old enough that it isn't really "new" -- unless we simply don't know its age, in
 # which case we'd rather show it than silently drop it.
 # Both take the user's id as a named parameter, :uid.
-NOT_DISMISSED_SQL = """NOT EXISTS (
+NOT_DISMISSED_SQL = f"""NOT EXISTS (
     SELECT 1 FROM feedback f WHERE f.user_id = :uid AND f.job_id = j.id AND f.interested = 'not_interested'
-)"""
+) AND {not_gone_sql(":uid", "j.id")}"""
 # Nor a job already on the person's My Jobs (asked 2026-11-04): it's no longer a discovery. Checked
 # when read, so it covers every day's list and the daily email; removing the job from My Jobs
 # brings it back.

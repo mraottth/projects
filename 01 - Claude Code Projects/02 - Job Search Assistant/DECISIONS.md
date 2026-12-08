@@ -680,3 +680,19 @@ It runs when a source finds a new job, once at startup over existing duplicates,
 
 **Why.** A correction says exactly where the ratings and the person disagree, on which dimension, which is the most direct calibration scoring can get. Keeping it as a score makes it show everywhere with no new read paths.
 
+
+## D-040 · "It's no longer posted" hides a job without saying anything about it
+- **Date:** 2026-12-08
+- **Category:** ai
+- **Prompts:** ab602548-258
+- **Commits:** (this change)
+
+**Decision.** The Not Interested dialog (and the run audit's Not Interested) has "It's no longer posted". It hides the job for that person everywhere a dismissed job is hidden (All Jobs, New & Noteworthy and the email, the scoring queue, the relevance check, the run audit, the All Jobs rescore, My Network's job counts), with Undo on the card. It's stored in its own per-person table, `job_gone`, not as feedback.
+
+**Context.** The owner had a job a board still listed after the employer took it down. They wanted it off All Jobs, but it was a good fit, so they didn't want to tell scoring they weren't interested or that it didn't fit.
+
+**Alternatives considered.**
+- **A "no longer posted" reason on a not_interested feedback row:** every not_interested row feeds the passed-reasons block in scoring, the preference profile and its rebuild count, so each read would need to skip it. A separate table reaches none of them.
+- **Mark the job `expired` for everyone:** the job row is shared by everyone following the board, and one person's report shouldn't close it for the rest. Boards read through an ATS API already close postings they stop listing.
+
+**Why.** Hiding and learning are separate things here: the mark only hides, so a good job taken down doesn't teach scoring the wrong lesson.

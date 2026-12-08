@@ -6,7 +6,7 @@ from jobhunt.core.llm import LLMError
 from jobhunt.core.preference import get_current_preference_profile
 from jobhunt.core.profile import get_current_candidate_profile
 from jobhunt.core.scoring import score_job, store_score
-from jobhunt.core import dealbreakers, job_merge, network, ratings
+from jobhunt.core import dealbreakers, gone, job_merge, network, ratings
 from jobhunt.core.digest import SOURCE_IS_BOARD_SQL
 from jobhunt.core.settings import get_setting, get_settings
 from jobhunt.db.connection import get_db
@@ -95,7 +95,9 @@ RANKED_WHERE = (
     # A job you've applied to lives on My Jobs only (asked 2026-11-12); one still in Drafting stays
     # here, and removing it from My Jobs brings it back.
     "AND NOT EXISTS (SELECT 1 FROM applications ap WHERE ap.user_id = :uid AND ap.job_id = j.id "
-    "AND ap.status != 'saved')"
+    "AND ap.status != 'saved') "
+    # Marked as no longer posted (asked 2026-12-08): hidden here, with no feedback recorded.
+    f"AND {gone.not_gone_sql(':uid', 'j.id')}"
 )
 
 
@@ -174,6 +176,7 @@ def get_job(job_id: int):
     job = _row_to_dict(row)
     job["scores"] = [_row_to_dict(s) for s in scores]
     job["rated_by_you"] = bool(scores) and scores[0]["model"] == ratings.USER_MODEL
+    job["gone"] = gone.is_gone(job_id)
     return job
 
 
@@ -363,6 +366,24 @@ def rate_job(job_id: int, payload: RatingRequest):
         raise HTTPException(400, "This job hasn't been rated yet: score it first") from None
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/{job_id}/gone")
+def mark_gone(job_id: int):
+    """Marks the job "no longer posted" (asked 2026-12-08): hides the job for this person everywhere it's
+    offered to them, with no feedback recorded, so it says nothing about what they want."""
+    try:
+        gone.mark(job_id)
+    except LookupError:
+        raise HTTPException(404, "job not found") from None
+    return {"gone": True}
+
+
+@router.delete("/{job_id}/gone")
+def unmark_gone(job_id: int):
+    """Undo: the job shows again wherever it would have."""
+    gone.unmark(job_id)
+    return {"gone": False}
 
 
 @router.post("/{job_id}/feedback")

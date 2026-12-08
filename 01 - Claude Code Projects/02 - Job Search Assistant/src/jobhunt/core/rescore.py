@@ -14,7 +14,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
-from jobhunt.core import budget, dealbreakers, queue, ratings
+from jobhunt.core import budget, dealbreakers, gone, queue, ratings
 from jobhunt.core.generic_postings import is_generic_posting
 from jobhunt.core.llm import BudgetExceeded
 from jobhunt.core.scoring import score_job, store_score
@@ -60,8 +60,10 @@ def job_ids(scope: str) -> list[int]:
                    WHERE j.status = 'active' AND j.source_id IS NOT NULL
                      AND j.source_id IN (SELECT source_id FROM source_follows WHERE user_id = ?)
                      AND NOT EXISTS (SELECT 1 FROM applications ap WHERE ap.user_id = ?
-                                       AND ap.job_id = j.id AND ap.status != 'saved')""",
-                (uid, uid),
+                                       AND ap.job_id = j.id AND ap.status != 'saved')
+                     AND """
+                + gone.not_gone_sql("?", "j.id"),
+                (uid, uid, uid),
             ).fetchall()
         else:
             raise ValueError(f"unknown list: {scope}")

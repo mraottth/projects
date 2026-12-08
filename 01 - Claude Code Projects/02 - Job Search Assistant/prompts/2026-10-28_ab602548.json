@@ -1837,6 +1837,14 @@
    "reply": null,
    "id": "ab602548-257",
    "session": "ab602548"
+  },
+  {
+   "time": "2026-12-08T17:02:17.572Z",
+   "kind": "prompt",
+   "text": "let's add a 'Not Interested' reason for jobs that no longer exist. I have a case where a job is getting pulled in from a job board but it doesn't exist anymore on the actual employer's site - the job board just hasn't cleared it out. I want to remove it from All Jobs but it's actually a really good fit so I don't want to send the signal that the job isn't a good fit or that I'm not interested in it.",
+   "reply": null,
+   "id": "ab602548-258",
+   "session": "ab602548"
   }
  ]
 }

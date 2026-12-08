@@ -5,6 +5,7 @@ indefinitely by a stream of new, higher-scoring jobs -- this *is* the backlog ca
 import json
 
 from jobhunt.core import dealbreakers
+from jobhunt.core.gone import not_gone_sql
 from jobhunt.core.settings import get_settings
 from jobhunt.db.connection import get_db
 from jobhunt.core.users import current_user_id
@@ -14,10 +15,10 @@ AGE_BONUS_PER_DAY = 5.0
 # (asked 2026-11-18: closed and Not Interested jobs stayed queued, and could be paid for). Nothing is
 # deleted, so a job that reopens, or whose feedback changes, comes back by itself. Used by the queue,
 # the relevance check (core/screening.py) and the run audit's waiting list.
-STILL_WANTED_SQL = """j.status = 'active' AND NOT EXISTS (
+STILL_WANTED_SQL = f"""j.status = 'active' AND NOT EXISTS (
     SELECT 1 FROM feedback f
      WHERE f.user_id = q.user_id AND f.job_id = q.job_id AND f.interested = 'not_interested'
-)"""
+) AND {not_gone_sql("q.user_id", "q.job_id")}"""
 
 
 def enqueue(job_id: int, prefilter_score: float, matched_rules: dict) -> None:

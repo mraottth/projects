@@ -262,6 +262,7 @@ function WhyNotDialog({
   error,
   onCancel,
   onSubmit,
+  onGone,
 }: {
   job: Pick<ScoredJob, "title" | "company">;
   open: boolean;
@@ -269,6 +270,8 @@ function WhyNotDialog({
   error: string | null;
   onCancel: () => void;
   onSubmit: (note?: string) => void;
+  // "It's no longer posted" (asked 2026-12-08): hides it without saying anything about the job.
+  onGone?: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
@@ -308,6 +311,18 @@ function WhyNotDialog({
           </button>
           {error && <span className="error-text small">{error}</span>}
         </div>
+        {onGone && (
+          <div className="why-not-gone">
+            <p className="muted small">
+              <strong>Still a job you'd want, but the posting is gone?</strong> A job board can keep
+              listing a job the employer has taken down. Hide it without marking it Not Interested,
+              so future scoring isn't affected.
+            </p>
+            <button className="ghost" disabled={busy} onClick={onGone}>
+              It's no longer posted
+            </button>
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -317,10 +332,12 @@ export function JobActions({
   job,
   onDismissed,
   onTracked,
+  onGone,
 }: {
   job: ScoredJob;
   onDismissed?: () => void;
   onTracked?: () => void;
+  onGone?: () => void;
 }) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [tracked, setTracked] = useState(false);
@@ -376,6 +393,22 @@ export function JobActions({
         error={error}
         onCancel={() => setAskingWhy(false)}
         onSubmit={(note) => sendFeedback("not_interested", note)}
+        onGone={
+          onGone &&
+          (async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              await api.markJobGone(job.id);
+              setAskingWhy(false);
+              onGone();
+            } catch (e) {
+              setError(e instanceof Error ? e.message : String(e));
+            } finally {
+              setBusy(false);
+            }
+          })
+        }
       />
       {tracked && <span className="muted small">Added to My Jobs — generate docs from the job page.</span>}
       {error && <span className="error-text small">{error}</span>}
@@ -420,6 +453,19 @@ export function NotInterestedButton({
         error={error}
         onCancel={() => setOpen(false)}
         onSubmit={submit}
+        onGone={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await api.markJobGone(job.id);
+            setOpen(false);
+            onDone();
+          } catch (e) {
+            setError(e instanceof Error ? e.message : String(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
       />
     </>
   );
@@ -522,6 +568,34 @@ export function ScoredJobCard({
   const job = score ? { ...given, ...score } : given;
   // A click anywhere on the card opens the job (asked 2026-11-16); its controls still work as before.
   const open = useOpenJobOnClick(job.id);
+  // Marked "no longer posted" (asked 2026-12-08): the card shrinks to a line with Undo, and the job
+  // is gone from the list on the next load.
+  const [gone, setGone] = useState(false);
+  const [undoError, setUndoError] = useState<string | null>(null);
+  if (gone) {
+    return (
+      <div className="card job-gone-card">
+        <span className="muted small">
+          Hidden: {job.title} — {job.company} is no longer posted.
+        </span>{" "}
+        <button
+          className="link small"
+          onClick={async () => {
+            setUndoError(null);
+            try {
+              await api.unmarkJobGone(job.id);
+              setGone(false);
+            } catch (e) {
+              setUndoError(e instanceof Error ? e.message : String(e));
+            }
+          }}
+        >
+          Undo
+        </button>
+        {undoError && <span className="error-text small"> {undoError}</span>}
+      </div>
+    );
+  }
   return (
     <div className="card card-clickable" onClick={open}>
       <div className="card-header">
@@ -606,7 +680,12 @@ export function ScoredJobCard({
           </Link>
         </div>
       ) : (
-        <JobActions job={job} onDismissed={onDismissed} onTracked={() => setStatus("saved")} />
+        <JobActions
+          job={job}
+          onDismissed={onDismissed}
+          onTracked={() => setStatus("saved")}
+          onGone={() => setGone(true)}
+        />
       )}
     </div>
   );
