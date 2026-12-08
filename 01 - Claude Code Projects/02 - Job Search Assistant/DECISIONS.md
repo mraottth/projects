@@ -685,7 +685,7 @@ It runs when a source finds a new job, once at startup over existing duplicates,
 - **Date:** 2026-12-08
 - **Category:** ai
 - **Prompts:** ab602548-258
-- **Commits:** (this change)
+- **Commits:** b96387d
 
 **Decision.** The Not Interested dialog (and the run audit's Not Interested) has "It's no longer posted". It hides the job for that person everywhere a dismissed job is hidden (All Jobs, New & Noteworthy and the email, the scoring queue, the relevance check, the run audit, the All Jobs rescore, My Network's job counts), with Undo on the card. It's stored in its own per-person table, `job_gone`, not as feedback.
 
