@@ -248,6 +248,7 @@ input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-o
 .tracked-pill:hover { filter: brightness(0.96); text-decoration: underline; }
 .pill-saved { background: #f1f0eb; color: var(--ink-2); }
 .pill-waiting { background: rgba(42, 120, 214, 0.1); color: var(--accent-ink); }
+.pill-cold { background: rgba(100, 116, 139, 0.14); color: #475569; }
 .pill-interviewing { background: var(--warn-bg); color: var(--warn); }
 .pill-offer { background: var(--good-bg); color: var(--good); }
 .pill-rejected_no_interview, .pill-rejected_interviewed, .pill-withdrawn { background: var(--bad-bg); color: var(--bad); }
@@ -720,7 +721,7 @@ a.source-row-name:hover { color: var(--accent-ink); text-decoration: underline; 
 .myjobs-top > .card { margin: 0; }
 @media (max-width: 900px) { .myjobs-top { grid-template-columns: minmax(0, 1fr); } }
 .insights h2 { margin-bottom: 8px; }
-.insight-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.insight-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
 .insight-stats > div { background: var(--page); border-radius: 10px; padding: 8px 10px; }
 .insight-stats strong { display: block; font-size: 1.25rem; line-height: 1.2; }
 .insight-stats span { font-size: 0.75rem; color: var(--ink-2); }

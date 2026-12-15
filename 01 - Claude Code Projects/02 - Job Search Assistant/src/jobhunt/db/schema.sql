@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS applications (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),
     job_id INTEGER NOT NULL REFERENCES jobs(id),
-    status TEXT NOT NULL DEFAULT 'saved' CHECK(status IN ('saved', 'waiting', 'interviewing', 'offer', 'rejected_no_interview', 'rejected_interviewed', 'withdrawn')),
+    status TEXT NOT NULL DEFAULT 'saved' CHECK(status IN ('saved', 'waiting', 'interviewing', 'offer', 'rejected_no_interview', 'rejected_interviewed', 'withdrawn', 'cold')),
     applied_at TEXT,
     resume_doc_id INTEGER,       -- generated_documents.id, no hard FK (avoids circular FK ordering)
     cover_letter_doc_id INTEGER, -- generated_documents.id

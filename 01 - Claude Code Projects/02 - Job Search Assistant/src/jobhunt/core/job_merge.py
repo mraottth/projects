@@ -158,6 +158,7 @@ _STATUS_RANK = {
     "saved": 0,
     "waiting": 1,
     "withdrawn": 1,
+    "cold": 1,
     "rejected_no_interview": 1,
     "interviewing": 2,
     "rejected_interviewed": 2,

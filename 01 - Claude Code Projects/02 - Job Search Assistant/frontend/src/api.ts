@@ -165,7 +165,8 @@ export type ApplicationStatus =
   | "offer"
   | "rejected_no_interview"
   | "rejected_interviewed"
-  | "withdrawn";
+  | "withdrawn"
+  | "cold";
 
 // In pipeline order; My Jobs' status menu and filter chips use this order.
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
@@ -176,6 +177,7 @@ export const APPLICATION_STATUSES: ApplicationStatus[] = [
   "rejected_no_interview",
   "rejected_interviewed",
   "withdrawn",
+  "cold",
 ];
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -186,6 +188,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   rejected_no_interview: "Rejected - no interview",
   rejected_interviewed: "Rejected - interviewed",
   withdrawn: "Withdrawn",
+  cold: "Cold",
 };
 
 // My Jobs' "What's working?" analysis (core/app_insights.py), as last saved.

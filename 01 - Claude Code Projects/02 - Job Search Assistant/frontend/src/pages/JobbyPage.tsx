@@ -85,7 +85,7 @@ const GENERAL_STARTERS: Starter[] = [
 ];
 
 // Applications still in play come first in the list; closed-out ones last.
-const CLOSED = new Set(["rejected_no_interview", "rejected_interviewed", "withdrawn"]);
+const CLOSED = new Set(["rejected_no_interview", "rejected_interviewed", "withdrawn", "cold"]);
 
 const timeAgo = (iso: string) => {
   const then = new Date(iso.replace(" ", "T") + (iso.endsWith("Z") ? "" : "Z")).getTime();

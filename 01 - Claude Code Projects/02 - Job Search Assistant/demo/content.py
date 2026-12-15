@@ -867,6 +867,13 @@ APPLICATIONS = [
         [("saved", 19), ("waiting", 18), ("withdrawn", 11)],
     ),
     (
+        "dc_3",
+        "cold",
+        52,
+        None,
+        [("saved", 53), ("waiting", 52), ("cold", 7)],
+    ),
+    (
         "dc_1",
         "offer",
         26,

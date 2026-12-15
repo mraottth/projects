@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from jobhunt.core import app_insights
+from jobhunt.core import cold
 from jobhunt.core.llm import LLMError
 from jobhunt.db.connection import get_db
 from jobhunt.core.users import current_user_id, job_is_visible
@@ -21,6 +22,7 @@ VALID_STATUSES = {
     "rejected_no_interview",
     "rejected_interviewed",
     "withdrawn",
+    "cold",
 }
 
 # Display labels, as on the My Jobs page (frontend api.ts APPLICATION_STATUS_LABELS), for the CSV.
@@ -32,6 +34,7 @@ STATUS_LABELS = {
     "rejected_no_interview": "Rejected - no interview",
     "rejected_interviewed": "Rejected - interviewed",
     "withdrawn": "Withdrawn",
+    "cold": "Cold",
 }
 
 # The job's latest score, for My Jobs' fit chips and default order. Only the signed-in person's
@@ -61,6 +64,7 @@ class UpdateApplicationRequest(BaseModel):
 
 @router.get("")
 def list_applications():
+    cold.sweep(current_user_id())
     with get_db() as conn:
         uid = {"uid": current_user_id()}
         rows = conn.execute(f"{_APPLICATION_SELECT} ORDER BY a.updated_at DESC", uid).fetchall()
@@ -126,6 +130,7 @@ def _get_application(app_id: int) -> dict:
 @router.get("/export.csv")
 def export_csv():
     """My Jobs as a spreadsheet: one row per tracked job, newest application first."""
+    cold.sweep(current_user_id())
     with get_db() as conn:
         rows = conn.execute(
             f"{_APPLICATION_SELECT} ORDER BY a.applied_at DESC, a.id DESC", {"uid": current_user_id()}

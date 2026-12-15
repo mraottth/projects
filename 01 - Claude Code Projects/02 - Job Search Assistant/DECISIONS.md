@@ -696,3 +696,20 @@ It runs when a source finds a new job, once at startup over existing duplicates,
 - **Mark the job `expired` for everyone:** the job row is shared by everyone following the board, and one person's report shouldn't close it for the rest. Boards read through an ATS API already close postings they stop listing.
 
 **Why.** Hiding and learning are separate things here: the mark only hides, so a good job taken down doesn't teach scoring the wrong lesson.
+
+## D-041 · Applications waiting 45 days go Cold on their own
+- **Date:** 2026-12-15
+- **Category:** ui
+- **Prompts:** ab602548-262
+- **Commits:** (this change)
+
+**Decision.** A new application status, Cold. An application still at Waiting 45 days after the person applied moves to Cold automatically, with a history entry saying why. Cold counts as Closed on My Jobs. It happens once per application: moved back to Waiting by hand, it stays there.
+
+**Context.** The owner asked for a Cold status for jobs that have sat in Waiting for more than 45 days. They chose that it move automatically (over a nudge they'd act on) and that it count as Closed (over staying Active).
+
+**Alternatives considered.**
+- **Count from when it became Waiting:** people often add a job they applied to weeks ago and backdate the applied date, so the day it entered Waiting in the app is often today. The applied date comes first; the Waiting history date only stands in when there's none.
+- **Re-check every time:** a job moved back to Waiting by hand would go Cold again on the next load, undoing what the person said.
+- **Only in the daily run:** My Jobs would lag up to a day, and people who aren't active get no run. The sweep is a cheap query, so My Jobs runs it on load too.
+
+**Why.** After 45 days with no answer most applications are effectively closed, and keeping them in Active hides the ones still in play.

@@ -414,7 +414,7 @@ const REJECTED: ApplicationStatus[] = ["rejected_no_interview", "rejected_interv
 // Reached an interview at some point: what "getting a response" means here.
 const INTERVIEWED: ApplicationStatus[] = ["interviewing", "offer", "rejected_interviewed"];
 // Still in play vs. over, for the table's Active / Closed toggle.
-const CLOSED: ApplicationStatus[] = [...REJECTED, "withdrawn"];
+const CLOSED: ApplicationStatus[] = [...REJECTED, "withdrawn", "cold"];
 type StatusView = "todo" | "active" | "closed" | "all";
 
 function inView(app: Application, view: StatusView): boolean {
@@ -492,6 +492,7 @@ function Insights({ apps }: { apps: Application[] }) {
           <strong>{count(REJECTED)}</strong>
           <span>rejected ({count(["rejected_no_interview"])} before interview)</span>
         </div>
+        <div><strong>{count(["cold"])}</strong><span>went cold</span></div>
       </div>
       {byFit.length > 0 && (
         <p className="small muted insight-fit">

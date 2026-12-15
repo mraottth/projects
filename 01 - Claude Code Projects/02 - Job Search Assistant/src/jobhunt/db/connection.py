@@ -210,6 +210,37 @@ def _migrate_to_multiuser(conn: sqlite3.Connection) -> None:
         conn.execute("PRAGMA foreign_keys = ON")
 
 
+# "cold" joined the application statuses on 2026-12-15 (D-041; core/cold.py). The CHECK can't be
+# altered, so a table without it is rebuilt once from its schema.sql definition, rows and ids kept.
+def _needs_cold_status(conn: sqlite3.Connection) -> bool:
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'applications'"
+    ).fetchone()
+    return row is not None and "'cold'" not in row["sql"]
+
+
+def _add_cold_status(conn: sqlite3.Connection) -> None:
+    if not _needs_cold_status(conn):
+        return
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute("PRAGMA legacy_alter_table = ON")  # keep REFERENCES applications(id) as written
+    try:
+        conn.execute("BEGIN")
+        conn.execute(f"CREATE TABLE applications__new ({_schema_body('applications')}\n)")
+        old_cols = _columns(conn, "applications")
+        cols = ", ".join(c for c in _columns(conn, "applications__new") if c in old_cols)
+        conn.execute(f"INSERT INTO applications__new ({cols}) SELECT {cols} FROM applications")
+        conn.execute("DROP TABLE applications")
+        conn.execute("ALTER TABLE applications__new RENAME TO applications")
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.execute("PRAGMA legacy_alter_table = OFF")
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
 def _ensure_admin(conn: sqlite3.Connection) -> None:
     """User 1 is the admin, and owns everything from before multi-user. Their sign-in email is
     JOBHUNT_ADMIN_EMAIL (set at deploy); until it's known, a placeholder stands in."""
@@ -250,13 +281,14 @@ def init_db() -> None:
     try:
         conn.executescript(SCHEMA_PATH.read_text())
         _apply_migrations(conn)
-        if _needs_status_migration(conn) or _tables_needing_user_id(conn):
-            # Both rewrite whole tables, so keep a copy of the database as it was first.
+        if _needs_status_migration(conn) or _tables_needing_user_id(conn) or _needs_cold_status(conn):
+            # These rewrite whole tables, so keep a copy of the database as it was first.
             from jobhunt.core import backup  # here, not at the top: backup imports this module
 
             backup.snapshot("before-migration")
             _migrate_application_statuses(conn)
             _migrate_to_multiuser(conn)
+            _add_cold_status(conn)
         conn.executescript(SCHEMA_PATH.read_text())  # indexes dropped with the rebuilt tables
         for statement in USER_INDEXES:
             conn.execute(statement)

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 
-from jobhunt.core import backup, budget, job_merge, prefilter, queue
+from jobhunt.core import backup, budget, cold, job_merge, prefilter, queue
 from jobhunt.core import settings as settings_module
 from jobhunt.core.dedupe import compute_dedupe_key
 from jobhunt.core.digest import add_to_digest
@@ -687,6 +687,7 @@ def _run_for_person(
     2026-11-18) it stops after the relevance check: the jobs wait for the 2pm run or "Score this
     job now", and there's no email or profile rebuild."""
     with acting_as(user_id):
+        cold.sweep(user_id)  # before the preference refresh reads application outcomes
         followed = _followed_source_ids(user_id)
         job_ids = [
             j
