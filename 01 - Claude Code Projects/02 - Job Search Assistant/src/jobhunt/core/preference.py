@@ -8,7 +8,7 @@ future job-fit scoring. You'll be given the previous profile (may be empty), the
 far more about genuine fit than a bare "interested" mark. Statuses: saved (drafting), waiting (applied, \
 no response yet), interviewing, offer, rejected_no_interview (a weaker match on paper), \
 rejected_interviewed (got through screening, so not a fit problem on paper), withdrawn (they lost \
-interest), cold (no answer 45+ days after applying: a weak signal, like rejected_no_interview). \
+interest), cold (no answer 60+ days after applying: a weak signal, like rejected_no_interview). \
 Distinguish "wasn't a good candidate fit" from "wasn't actually interested"), and their raw \
 interested/not_interested/maybe marks (weaker, faster signal). A not_interested mark with a note \
 is different: the note is the person's own reason for passing on that job, so weigh it heavily and \

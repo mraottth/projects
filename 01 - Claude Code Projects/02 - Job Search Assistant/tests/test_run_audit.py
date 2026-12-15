@@ -205,7 +205,8 @@ def test_the_calendar_colors_days_ran_failed_or_not():
     assert days["2026-11-12"] == "none" and days["2026-11-14"] == "ran"
     assert days["2026-11-15"] == "failed" and days["2026-11-16"] == "failed"
     assert days["2026-11-17"] == "ran" and days["2026-11-13"] == "failed"
-    assert "2026-10-31" not in days and max(days) == cal["today"]
+    # The month's last day, or today while it's still that month (this ran in November first).
+    assert "2026-10-31" not in days and max(days) == min(cal["today"], "2026-11-30")
     # Nov 11: only the 10am read ran, so nothing was scored yet (asked 2026-11-18).
     # Nov 10: the read, then the 2pm run, is a full day.
     with get_db() as conn:

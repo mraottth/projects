@@ -1338,9 +1338,9 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   reached a screen or interview, else `rejected_no_interview`. Status history rows are renamed the
   same way.
   **`cold`** ("Cold", D-041, asked 2026-12-15) was added after `withdrawn`. `core/cold.py`'s
-  `sweep(user_id)` moves an application still at `waiting` `COLD_AFTER_DAYS` (45) after it was
+  `sweep(user_id)` moves an application still at `waiting` `COLD_AFTER_DAYS` (60; 45 at first, changed the same day) after it was
   applied (`applied_at`, else its latest `waiting` history row, else `created_at`) to `cold`, with a
-  history row noted "no answer in 45 days". It happens once only: one with a `cold` history row,
+  history row noted "no answer in 60 days". It happens once only: one with a `cold` history row,
   moved back to Waiting by hand, stays there. Plain SQL, run by `GET /api/applications`, the CSV
   export and each person's `_run_for_person`. Cold counts as Closed on My Jobs (`CLOSED`, a "went
   cold" stat, `.pill-cold` grey) and in Jobby's picker; `app_insights` and the preference prompt

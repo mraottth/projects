@@ -1853,6 +1853,14 @@
    "reply": null,
    "id": "ab602548-262",
    "session": "ab602548"
+  },
+  {
+   "time": "2026-12-15T20:26:44.588Z",
+   "kind": "prompt",
+   "text": "let's actually change it to 60 days rather than 45. And what are the 3 tests that are failing?",
+   "reply": null,
+   "id": "ab602548-263",
+   "session": "ab602548"
   }
  ]
 }

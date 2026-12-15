@@ -21,7 +21,7 @@ STATUS_WORDS = {
     "rejected_no_interview": "rejected without an interview",
     "rejected_interviewed": "rejected after interviewing",
     "withdrawn": "withdrew",
-    "cold": "went cold (no answer in 45+ days)",
+    "cold": "went cold (no answer in 60+ days)",
 }
 
 # Written as Jobby (core/jobby.py's interview-prep coach), whose face it wears on My Jobs; the

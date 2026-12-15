@@ -869,9 +869,9 @@ APPLICATIONS = [
     (
         "dc_3",
         "cold",
-        52,
+        70,
         None,
-        [("saved", 53), ("waiting", 52), ("cold", 7)],
+        [("saved", 71), ("waiting", 70), ("cold", 10)],
     ),
     (
         "dc_1",

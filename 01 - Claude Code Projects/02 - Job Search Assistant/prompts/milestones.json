@@ -712,9 +712,10 @@
   "icon": "🧊",
   "category": "ui",
   "title": "Cold applications",
-  "summary": "An application still waiting for an answer 45 days after you applied moves to a new Cold status on its own, out of My Jobs' Active view, with a “went cold” count in the stats. Move it back to Waiting and it stays there.",
+  "summary": "An application still waiting for an answer 60 days after you applied moves to a new Cold status on its own, out of My Jobs' Active view, with a “went cold” count in the stats. Move it back to Waiting and it stays there.",
   "prompts": [
-   "ab602548-262"
+   "ab602548-262",
+   "ab602548-263"
   ],
   "commits": [
    "22b09d4"

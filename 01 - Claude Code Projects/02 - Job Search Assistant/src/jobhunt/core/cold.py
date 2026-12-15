@@ -11,7 +11,7 @@ Plain SQL, no Claude call: run before My Jobs is read and in each person's daily
 
 from jobhunt.db.connection import get_db
 
-COLD_AFTER_DAYS = 45
+COLD_AFTER_DAYS = 60  # 45 at first; the owner moved it to 60 the same day
 NOTE = f"no answer in {COLD_AFTER_DAYS} days"
 
 _WAITING_SINCE = """COALESCE(

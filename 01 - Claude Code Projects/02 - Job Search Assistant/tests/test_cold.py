@@ -1,4 +1,4 @@
-"""Applications left at Waiting 45+ days go Cold on their own (asked 2026-12-15, D-041)."""
+"""Applications left at Waiting 60+ days go Cold on their own (asked 2026-12-15, D-041)."""
 
 import sqlite3
 
@@ -34,8 +34,8 @@ def _statuses(http, headers=None) -> dict[int, str]:
     return {a["id"]: a["status"] for a in http.get("/api/applications", headers=headers).json()}
 
 
-def test_waiting_past_45_days_goes_cold_once_my_jobs_loads():
-    old, recent = _track("Old", days_ago=46), _track("Recent", days_ago=44)
+def test_waiting_past_60_days_goes_cold_once_my_jobs_loads():
+    old, recent = _track("Old", days_ago=61), _track("Recent", days_ago=59)
     drafting, interviewing = _track("Draft", "saved", 90), _track("Talking", "interviewing", 90)
     http = TestClient(app)
     statuses = _statuses(http)
@@ -49,7 +49,7 @@ def test_with_no_applied_date_it_counts_from_when_it_became_waiting():
     app_id = _track("No date")
     with get_db() as conn:
         conn.execute(
-            "UPDATE application_status_history SET changed_at = datetime('now', '-50 days') "
+            "UPDATE application_status_history SET changed_at = datetime('now', '-65 days') "
             "WHERE application_id = ?",
             (app_id,),
         )
@@ -60,7 +60,7 @@ def test_with_no_applied_date_it_counts_from_when_it_became_waiting():
 
 
 def test_moved_back_to_waiting_it_stays_there():
-    app_id = _track("Old", days_ago=60)
+    app_id = _track("Old", days_ago=75)
     http = TestClient(app)
     assert _statuses(http)[app_id] == "cold"
     assert http.patch(f"/api/applications/{app_id}", json={"status": "waiting"}).status_code == 200
@@ -71,7 +71,7 @@ def test_moved_back_to_waiting_it_stays_there():
 def test_cold_can_be_picked_by_hand_and_only_your_own_are_swept():
     users.create_user("b@example.com", "Bea", status="approved")
     b = users.get_user_by_email("b@example.com")["id"]
-    theirs = _track("Theirs", days_ago=60, user_id=b)
+    theirs = _track("Theirs", days_ago=75, user_id=b)
     mine = _track("Mine", days_ago=3)
     http = TestClient(app)
     _statuses(http)  # the admin's load sweeps only the admin's
