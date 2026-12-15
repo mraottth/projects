@@ -701,7 +701,7 @@ It runs when a source finds a new job, once at startup over existing duplicates,
 - **Date:** 2026-12-15
 - **Category:** ui
 - **Prompts:** ab602548-262
-- **Commits:** (this change)
+- **Commits:** 22b09d4
 
 **Decision.** A new application status, Cold. An application still at Waiting 45 days after the person applied moves to Cold automatically, with a history entry saying why. Cold counts as Closed on My Jobs. It happens once per application: moved back to Waiting by hand, it stays there.
 
