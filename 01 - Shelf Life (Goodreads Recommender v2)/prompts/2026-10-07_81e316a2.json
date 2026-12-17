@@ -1,7 +1,7 @@
 {
  "session": "81e316a2-48e6-5deb-8afa-a62f584f10b8",
  "omitted_api_errors": 0,
- "omitted": 6,
+ "omitted": 7,
  "entries": [
   {
    "time": "2026-10-07T15:47:35.873Z",
@@ -76,11 +76,11 @@
    "session": "81e316a2"
   },
   {
-   "time": "2026-12-17T18:00:42.371Z",
+   "time": "2026-12-17T18:04:10.105Z",
    "kind": "prompt",
-   "text": "how would you improve \"\n\n* Built and deployed a full-stack book recommendation app on Google Cloud Run, combining a [collaborative-filtering / embedding-based] recommender trained on [X ratings from Y users] with an LLM-powered chatbot for conversational recommendations.\n* Designed an evaluation framework that tracks model performance across iterations, using [metric, e.g., precision@k / hit rate] for the recommender and [helpfulness and accuracy evals] for the chatbot, which [improved X by Y%].\n* Ran the project like a product: kept a public changelog that ties prompts, design decisions, and commits to milestones, and rebuilt the original 2023 version into a production app using AI-assisted development.\"",
-   "reply": "Your structure is good. The main fixes are filling the brackets with real numbers and dropping one claim the project can't back up: **there are no helpfulness or accuracy evals for the chatbot.** The Assistant's tests check its tool wiring against a fake model; nothing scores its answers. On a resume, someone may ask about it, so leave it out or build the eval first.\n\nHere's a tightened version with the numbers filled in from the project's evaluation records:\n\n- **Built and deployed a full-stack book recommender on Google Cloud Run** that blends item-item collaborative filtering with ALS matrix factorization, trained on 104M ratings from 876K Goodreads readers. A Claude-powered assistant gives conversational recommendations, using the recommender, catalog search and web search as tools.\n- **Designed an offline evaluation framework that versions every model change.** It hides each reader's most recent 30% of ratings and scores both ranking (NDCG@10) and predicted-rating accuracy. Over six iterations, NDCG@10 improved 36%; the final model scores 1.8× the original 2023 version and 3× a popularity baseline.\n- **Ran it like a product:** rebuilt the 2023 prototype into a production app with AI-assisted development (Claude Code). A public changelog ties every prompt, design decision and commit to milestones.\n\n**What changed and why:**\n- **\"Collaborative-filtering / embedding-based\":** it's both, so name the methods. Item-item and ALS signal more than the generic category.\n- **\"Improved X by Y%\":** NDCG@10 went from 0.064 (v1) to 0.087 (v6), all on the same held-out readers. I didn't use v7's higher 0.197 for this: v7 switched to the full dataset with a new test set, so its scores aren't comparable to v1's. The 1.8× and 3× figures are both from v7's own test, so they're fair.\n- **Bold lead-ins:** they help skimming, but drop them if the rest of your resume doesn't use them.\n\nIf you want to keep a chatbot-eval claim, a small graded set would cover it. That would be something like 30 typical requests, each scored for whether it used the right tools, recommended unread in-catalog books, and stayed accurate. It's a contained addition, and I can build it if you'd like.",
-   "id": "81e316a2-016",
+   "text": "could you cut it down to 1 bullet?",
+   "reply": "Here's the one-bullet version:\n\n- **Built and deployed a full-stack book recommender on Google Cloud Run** that blends collaborative filtering and matrix factorization over 104M Goodreads ratings, with a Claude-powered conversational assistant. Designed a versioned offline evaluation that drove a 36% NDCG@10 gain across six iterations; the final model reaches 1.8× the original 2023 version and 3× a popularity baseline.\n\nFor something shorter, drop the second sentence after the semicolon: \"…that drove a 36% NDCG@10 gain across six iterations.\"",
+   "id": "81e316a2-017",
    "session": "81e316a2"
   }
  ]
