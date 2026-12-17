@@ -1,7 +1,7 @@
 {
  "session": "81e316a2-48e6-5deb-8afa-a62f584f10b8",
  "omitted_api_errors": 0,
- "omitted": 7,
+ "omitted": 8,
  "entries": [
   {
    "time": "2026-10-07T15:47:35.873Z",
@@ -76,11 +76,11 @@
    "session": "81e316a2"
   },
   {
-   "time": "2026-12-17T18:04:10.105Z",
+   "time": "2026-12-17T18:04:35.617Z",
    "kind": "prompt",
-   "text": "could you cut it down to 1 bullet?",
-   "reply": "Here's the one-bullet version:\n\n- **Built and deployed a full-stack book recommender on Google Cloud Run** that blends collaborative filtering and matrix factorization over 104M Goodreads ratings, with a Claude-powered conversational assistant. Designed a versioned offline evaluation that drove a 36% NDCG@10 gain across six iterations; the final model reaches 1.8× the original 2023 version and 3× a popularity baseline.\n\nFor something shorter, drop the second sentence after the semicolon: \"…that drove a 36% NDCG@10 gain across six iterations.\"",
-   "id": "81e316a2-017",
+   "text": "that's great - maybe also a note about the changelog in there too",
+   "reply": "Here's the bullet with the changelog added:\n\n- **Built and deployed a full-stack book recommender on Google Cloud Run** that blends collaborative filtering and matrix factorization over 104M Goodreads ratings, with a Claude-powered conversational assistant. Designed a versioned offline evaluation that drove a 36% NDCG@10 gain across six iterations (3× a popularity baseline), and published a public changelog tying every prompt, design decision and commit together.\n\nTo fit the changelog in, I dropped the comparison with the 2023 version and kept the popularity baseline. If you'd rather keep the 2023 comparison instead, swap \"(3× a popularity baseline)\" for \"(1.8× the original 2023 version)\". The 2023 comparison is the stronger story; the baseline is easier for a non-specialist to grasp.",
+   "id": "81e316a2-018",
    "session": "81e316a2"
   }
  ]
