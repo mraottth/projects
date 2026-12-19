@@ -105,3 +105,37 @@ def test_profile_prompts_use_first_name_not_surname():
     # Caught live: the profile called the user "Roth" (third-person style defaults to surname).
     assert "first name" in profile.SYSTEM_PROMPT
     assert "first name" in profile.REVISE_SYSTEM_PROMPT
+
+
+FENCED = "```markdown\n**Career progression**\n\nMatt leads data teams.\n```"
+
+
+def test_unfence_strips_only_a_wrapping_code_block():
+    assert profile.unfence(FENCED) == "**Career progression**\n\nMatt leads data teams."
+    assert profile.unfence("```\nplain\n```\n") == "plain"
+    inner = "Intro.\n\n```\ncode\n```\n\nOutro."
+    assert profile.unfence(inner) == inner
+    assert profile.unfence("No fences here.") == "No fences here."
+
+
+def test_revise_stores_profile_without_code_fence(monkeypatch):
+    _insert_resume("r1", "Some resume content.", "2026-01-01T00:00:00")
+    profile.set_candidate_profile("old profile")
+    monkeypatch.setattr(
+        profile, "get_client", lambda: FakeAnthropicClient(create_result=FakeCreateResponse(FENCED))
+    )
+    text = profile.revise_candidate_profile("make it shorter")
+    assert text.startswith("**Career progression**")
+    with get_db() as conn:
+        stored = conn.execute("SELECT text FROM candidate_profile ORDER BY id DESC LIMIT 1").fetchone()
+    assert "```" not in stored["text"]
+
+
+def test_a_fenced_profile_already_saved_reads_unfenced():
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO candidate_profile (user_id, text, model, source_resume_ids_json) "
+            "VALUES (1, ?, 'x', '[]')",
+            (FENCED,),
+        )
+    assert profile.get_current_candidate_profile() == "**Career progression**\n\nMatt leads data teams."

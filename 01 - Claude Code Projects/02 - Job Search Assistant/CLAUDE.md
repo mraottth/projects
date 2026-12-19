@@ -209,6 +209,10 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   `set_candidate_profile()` inserts a user-edited profile directly (no LLM call, `model` recorded
   as `manual_edit`), backing the Profile page's inline edit so the user can fix or add to what the
   LLM produced without a full re-synthesis from resumes.
+  `unfence()` strips a code block wrapped around a whole profile when it's saved and read: a
+  revision once came back inside ``` and the Profile page showed it as one long monospace line
+  (2026-12-19). Both prompts say plain Markdown, and the build says to start with the profile, not
+  notes about the documents.
 - `src/jobhunt/core/docx_writer.py` — resumes and cover letters use two deliberately different
   strategies. Cover letters (`write_cover_letter_docx`) do positional in-place text replacement on
   the template's own existing paragraphs -- nothing is deleted/rebuilt, every paragraph keeps its

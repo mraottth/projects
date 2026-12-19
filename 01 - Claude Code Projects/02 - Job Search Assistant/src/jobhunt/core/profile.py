@@ -1,4 +1,5 @@
 import json
+import re
 
 from jobhunt.core.llm import DEFAULT_MODEL, get_client, llm_error_boundary, log_call, response_text
 from jobhunt.db.connection import get_db
@@ -30,7 +31,9 @@ a heading or in the text (2026-11-12: a heading "Distinctive notes for scoring" 
 Write in third person, as a reference document, not addressed to the candidate. Refer to the \
 candidate by their first name -- the preferred one if the documents give one (e.g. "Matt" for \
 "Matt (Matthew) Roth") -- never by surname alone ("Roth"), which reads as cold and isn't how they \
-want to be referred to. Be specific and concrete; avoid generic resume-speak."""
+want to be referred to. Be specific and concrete; avoid generic resume-speak. Start with the \
+profile itself, not notes about which documents you read, and write plain Markdown: never wrap it \
+in a code block (```)."""
 
 
 REVISE_SYSTEM_PROMPT = """You revise a job seeker's candidate profile -- a third-person briefing note \
@@ -40,7 +43,8 @@ was synthesized from), and leave everything they didn't ask to change as-is. Kee
 third-person reference-document style and roughly the same length, referring to the candidate by \
 their first name, never by surname alone (rewrite any surname-only references you find). Don't \
 invent experience, skills, or achievements beyond what the profile or their instructions state. \
-Return only the revised profile text, with no preamble."""
+Return only the revised profile text, with no preamble, as plain Markdown: never wrap it in a \
+code block (```)."""
 
 
 def rebuild_candidate_profile() -> str:
@@ -71,7 +75,7 @@ def rebuild_candidate_profile() -> str:
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": documents}],
         )
-    text = response_text(response, "writing your profile")
+    text = unfence(response_text(response, "writing your profile"))
 
     log_call(
         call_type="career_profile",
@@ -90,16 +94,27 @@ def rebuild_candidate_profile() -> str:
     return text
 
 
+_FENCED = re.compile(r"\A\s*```[\w-]*[ \t]*\n(.*?)\n?[ \t]*```\s*\Z", re.S)
+
+
+def unfence(text: str) -> str:
+    """The profile without a code block around the whole of it. A revision once came back as
+    ```...``` (2026-12-19), which the Profile page showed as one long monospace line."""
+    match = _FENCED.match(text)
+    return match.group(1).strip() if match else text
+
+
 def get_current_candidate_profile() -> str | None:
     with get_db() as conn:
         row = conn.execute(
             "SELECT text FROM candidate_profile WHERE user_id = ? ORDER BY id DESC LIMIT 1",
             (current_user_id(),),
         ).fetchone()
-    return row["text"] if row else None
+    return unfence(row["text"]) if row else None
 
 
 def set_candidate_profile(text: str) -> str:
+    text = unfence(text)
     with get_db() as conn:
         conn.execute(
             "INSERT INTO candidate_profile (user_id, text, model, source_resume_ids_json) "
@@ -133,7 +148,7 @@ def revise_candidate_profile(instructions: str) -> str:
                 }
             ],
         )
-    text = response_text(response, "writing your profile")
+    text = unfence(response_text(response, "writing your profile"))
 
     log_call(
         call_type="career_profile",
