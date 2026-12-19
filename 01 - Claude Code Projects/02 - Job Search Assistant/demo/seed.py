@@ -16,6 +16,7 @@ from docx import Document
 from demo import content as C
 
 DEMO_MODEL = "claude-sonnet-5"
+FAILED_DAY = 9  # this day's 2pm check failed for everyone: the run audit's calendar shows it red
 
 
 def _ts(dt: datetime) -> str:
@@ -40,7 +41,7 @@ def _write_docx(paragraphs: list[tuple[str, str]], path: Path) -> None:
 
 def build(now: datetime | None = None) -> dict:
     """Seeds the database configured by the environment. Returns {"user_id", "email"}."""
-    from jobhunt.core import digest, generate, llm
+    from jobhunt.core import digest, generate, llm, network, ratings
     from jobhunt.core.docx_writer import (
         CoverLetterContent,
         ResumeEditOp,
@@ -141,7 +142,21 @@ def build(now: datetime | None = None) -> dict:
                 )
         source_company = {k: company or name for k, _, name, company, *_ in C.SOURCES}
 
-        # --- jobs, scores and the queue
+        # --- jobs, scores and the queue. Each day has the 10am read (which finds new jobs) and the
+        # 2pm check (which scores them); the run audit reads both from these times.
+        def score_at(n: int) -> datetime:
+            return now - timedelta(days=n, hours=3 if n == 0 else 0)
+
+        def read_at(n: int) -> datetime:
+            return score_at(n) - timedelta(hours=4)
+
+        def found_day(key: str, posted: int | None) -> int:
+            if key in C.DIGEST_TODAY:
+                return 0
+            if key in C.DIGEST_YESTERDAY:
+                return 1
+            return posted if posted is not None else 3
+
         jobs = {}
         areas = [
             "government services",
@@ -193,7 +208,10 @@ def build(now: datetime | None = None) -> dict:
                 pay=pay,
             )
             slug = title.lower().replace(" ", "-").replace(",", "").replace("&", "and")
-            first_seen = ago(days=(posted or 3), hours=-2)
+            found = found_day(key, posted)
+            first_seen = _ts(read_at(found) + timedelta(minutes=5))
+            # FAILED_DAY's 2pm check failed, so what it found was scored the next day.
+            scored_on = _ts(score_at(found - 1 if found == FAILED_DAY else found) + timedelta(minutes=4))
             with get_db() as conn:
                 job_id = conn.execute(
                     """INSERT INTO jobs (source_id, external_id, dedupe_key, title, company, location,
@@ -231,7 +249,7 @@ def build(now: datetime | None = None) -> dict:
                         rng.uniform(0, 10),
                         "scored" if scored else "pending",
                         first_seen,
-                        first_seen if scored else None,
+                        scored_on if scored else None,
                         "drop" if key in C.SET_ASIDE else "keep",
                         first_seen,
                     ),
@@ -245,7 +263,7 @@ def build(now: datetime | None = None) -> dict:
                         (
                             uid,
                             job_id,
-                            first_seen,
+                            scored_on,
                             DEMO_MODEL,
                             interest,
                             rng.randint(*score[interest]),
@@ -269,8 +287,9 @@ def build(now: datetime | None = None) -> dict:
         with get_db() as conn:
             for key, mark in C.FEEDBACK:
                 conn.execute(
-                    "INSERT INTO feedback (user_id, job_id, interested, created_at) VALUES (?, ?, ?, ?)",
-                    (uid, jobs[key], mark, ago(days=rng.randint(1, 10))),
+                    "INSERT INTO feedback (user_id, job_id, interested, note, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (uid, jobs[key], mark, C.PASS_NOTES.get(key), ago(days=rng.randint(1, 10))),
                 )
             apps = {}
             for key, status, applied, notes, history in C.APPLICATIONS:
@@ -298,6 +317,16 @@ def build(now: datetime | None = None) -> dict:
                         "VALUES (?, ?, ?)",
                         (apps[key], st, ago(days=d, hours=-1)),
                     )
+
+        # --- Jordan's own ratings (D-039), through the app's own code, dated two days back
+        for key, interest, fit, note in C.RATING_CORRECTIONS:
+            ratings.correct(jobs[key], interest, fit, note)
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE job_scores SET scored_at = ? WHERE user_id = ? AND model = ?",
+                (ago(days=2), uid, ratings.USER_MODEL),
+            )
+            conn.execute("UPDATE rating_corrections SET created_at = ? WHERE user_id = ?", (ago(days=2), uid))
 
         # --- tailored documents: the real edit writer, with fixed plans instead of Claude
         out = folder / "generated"
@@ -365,29 +394,47 @@ def build(now: datetime | None = None) -> dict:
                         (thread, role, text, _ts(start + timedelta(minutes=3 * n))),
                     )
 
-        # --- runs ("Last updated") and two weeks of usage
+        # --- runs ("Last updated", the run audit and its calendar) and two weeks of usage. Each day
+        # has the 10am read and the 2pm scoring check; FAILED_DAY's 2pm check failed for everyone.
+        ok_sources = [sources[k] for k, *rest in C.SOURCES if not rest[-1]]
+        failed_sources = {str(sources[k]): rest[-1] for k, *rest in C.SOURCES if rest[-1]}
+        audit = json.dumps({"checked": ok_sources, "failed": failed_sources})
         with get_db() as conn:
+            scored_per_day: dict[str, int] = {}
+            for (stamp,) in conn.execute("SELECT scored_at FROM job_scores WHERE user_id = ?", (uid,)):
+                scored_per_day[stamp[:10]] = scored_per_day.get(stamp[:10], 0) + 1
             for n in range(14, -1, -1):
-                started = now - timedelta(days=n, hours=3 if n == 0 else 0)
-                conn.execute(
-                    """INSERT INTO runs (user_id, run_date, started_at, finished_at, sources_polled,
-                       jobs_fetched, jobs_deduped, prefiltered_count, llm_scored_count, cap_used,
-                       carried_over_count, errors_json, status, started_by)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'ok', 'scheduled')""",
-                    (
-                        uid,
-                        started.date().isoformat(),
-                        _ts(started),
-                        _ts(started + timedelta(minutes=6)),
-                        len(C.SOURCES),
-                        rng.randint(180, 260),
-                        rng.randint(170, 240),
-                        rng.randint(5, 14),
-                        rng.randint(5, 12),
-                        rng.randint(5, 12),
-                        rng.randint(0, 4),
-                    ),
-                )
+                for kind, started in (("read", read_at(n)), ("score", score_at(n))):
+                    if kind == "score" and n == FAILED_DAY:
+                        conn.execute(
+                            """INSERT INTO runs (user_id, run_date, started_at, finished_at, errors_json,
+                               status, started_by, error, kind) VALUES (NULL, ?, ?, ?, '[]', 'failed',
+                               'scheduled', 'LLMError: the scoring service was overloaded', 'score')""",
+                            (started.date().isoformat(), _ts(started), _ts(started + timedelta(minutes=4))),
+                        )
+                        continue
+                    scoring = kind == "score"
+                    conn.execute(
+                        """INSERT INTO runs (user_id, run_date, started_at, finished_at, sources_polled,
+                           jobs_fetched, jobs_deduped, prefiltered_count, llm_scored_count, cap_used,
+                           carried_over_count, errors_json, status, started_by, kind, audit_json)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', 'ok', 'scheduled', ?, ?)""",
+                        (
+                            uid,
+                            started.date().isoformat(),
+                            _ts(started),
+                            _ts(started + timedelta(minutes=6)),
+                            len(C.SOURCES),
+                            rng.randint(180, 260),
+                            rng.randint(170, 240),
+                            rng.randint(5, 14),
+                            scored_per_day.get(_ts(started)[:10], 0) if scoring else 0,
+                            scored_per_day.get(_ts(started)[:10], 0) if scoring else 0,
+                            rng.randint(0, 4),
+                            kind,
+                            audit,
+                        ),
+                    )
             calls = []
             job_ids = list(jobs.values())
             for n in range(14):
@@ -416,6 +463,17 @@ def build(now: datetime | None = None) -> dict:
                 ("profile_rebuild", None, 3900, 600, 0, 0, "preference profile", 3),
                 ("profile_rebuild", None, 2800, 900, 0, 0, "application insights", 1),
                 ("title screen", None, 3200, 60, 2600, 0, f"title screen ({len(C.JOBS)} jobs)", 0),
+                ("title screen", None, 2100, 40, 2600, 0, "title screen (12 jobs)", 3),
+                ("title screen", None, 2400, 300, 0, 0, "network organizations", 8),
+                ("title screen", None, 1800, 120, 0, 0, "sector suggestions", 39),
+                ("generation", None, 600, 20, 0, 0, "jobby chat title", 4),
+                ("generation", None, 600, 20, 0, 0, "jobby chat title", 9),
+            ]
+            # The 2pm checks score in a batch at half price (D-034).
+            calls += [
+                ("scoring", rng.choice(job_ids), 1900, 420, 5200, 0, "scoring (batch)", n)
+                for n in range(1, 14, 2)
+                for _ in range(3)
             ]
             for call_type, job_id, inp, outp, read, write, note, n in calls:
                 model = "claude-haiku-5-5" if call_type == "title screen" else DEMO_MODEL
@@ -423,6 +481,8 @@ def build(now: datetime | None = None) -> dict:
                 cost = llm.estimate_cost_usd(
                     model, inp, outp, cache_read_tokens=read, cache_write_tokens=write
                 )
+                if note.endswith("(batch)"):
+                    cost *= llm.BATCH_DISCOUNT
                 conn.execute(
                     """INSERT INTO llm_calls (user_id, call_type, job_id, model, input_tokens, output_tokens,
                        estimated_cost_usd, created_at, note, cache_read_tokens, cache_write_tokens)
@@ -441,6 +501,54 @@ def build(now: datetime | None = None) -> dict:
                         write,
                     ),
                 )
+
+        # --- My Network (D-036): the upload, Claude's organization ratings, one person added by hand,
+        # one priority of Jordan's own and two reached out to.
+        def person(first, last, company, position, connected):
+            return {
+                "first_name": first,
+                "last_name": last,
+                "url": f"https://linkedin.example/in/{first}-{last}".lower(),
+                "company": company,
+                "position": position,
+                "connected_on": connected,
+                "org_key": network.org_key(company),
+            }
+
+        network.replace_connections([person(f, la, co, pos, day(d)) for f, la, co, pos, d in C.CONNECTIONS])
+        with get_db() as conn:
+            for f, la, co, pos in C.MANUAL_CONNECTIONS:
+                p = person(f, la, co, pos, None)
+                conn.execute(
+                    "INSERT INTO connections (user_id, first_name, last_name, url, company, position, "
+                    "connected_on, org_key, manual) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)",
+                    (uid, *p.values()),
+                )
+            ids = {
+                (r["first_name"], r["last_name"]): r["id"]
+                for r in conn.execute(
+                    "SELECT id, first_name, last_name FROM connections WHERE user_id = ?", (uid,)
+                )
+            }
+        update_settings(
+            {
+                "network_orgs": {
+                    network.org_key(name): {"name": name, "why": why, "rating": rating}
+                    for name, (rating, why) in C.NETWORK_ORGS.items()
+                },
+                "network_orgs_version": network.RATINGS_VERSION,
+                "network_uploaded_at": (now - timedelta(days=8)).isoformat(timespec="seconds"),
+            }
+        )
+        for who, level in C.NETWORK_PRIORITY.items():
+            network.set_priority(ids[who], level)
+        update_settings(
+            {
+                "network_reached_out": {
+                    network.person_key(person(*who, "", "", None)): day(d) for who, d in C.REACHED_OUT.items()
+                }
+            }
+        )
     return {"user_id": uid, "email": C.PERSON["email"], "jobs": jobs, "docs": docs}
 
 

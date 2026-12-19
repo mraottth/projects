@@ -308,7 +308,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
     own rating is recorded as "they agreed". The preference profile reads them as a strong signal,
     and they count toward its rebuild threshold.
   - Their rating stays: rescores skip those jobs (`ratings.rated_job_ids()`, also out of the count
-    and estimate), and "Score this job" is a 409. My Jobs' table chips and the demo stay plain badges.
+    and estimate), and "Score this job" is a 409. My Jobs' table chips stay plain badges.
 - **Reasons for passing** (D-038, asked 2026-11-18). "Not Interested" opens `WhyNotDialog`
   (`ScoredJobCard.tsx`): quick reasons (`PASS_REASONS`, multi-select chips) and "Anything else?",
   joined into the feedback's `note` ("Too senior; Location — I want a hands-on role"; trimmed, at
@@ -403,7 +403,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   that scores it now, live (`POST /api/jobs/{id}/score`, `ScoreButton` in `ScoredJobCard.tsx`): the
   posting is fetched first if needed (`_backfill_description`), the score stored and the queue row
   marked scored. Outside the daily cap like a rescore, inside the monthly budget (a 502 says so).
-  Works on a job the title screen set aside. The card shows the score at once. Hidden in the demo.
+  Works on a job the title screen set aside. The card shows the score at once.
 - **From a tester's walk-through** (asked 2026-11-12):
   - **Onboarding:**
     - `DocUploader`'s Upload stays a disabled ghost button until a file is chosen.
@@ -425,7 +425,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
       The section's heading is itself a checkbox (`IncludeAllCheckbox`) that ticks or clears every
       box shown below it and reads half-ticked (`indeterminate`) when only some are on; each box
       still works alone.
-  - **Profile's My documents** has "Tailor for a job": a My Jobs select plus Tailor resume / Tailor cover letter (the usual `/api/generate/*`), a download link, and a refresh of Generated documents. It's hidden in the demo.
+  - **Profile's My documents** has "Tailor for a job": a My Jobs select plus Tailor resume / Tailor cover letter (the usual `/api/generate/*`), a download link, and a refresh of Generated documents.
   - **Not done:** a "how to apply" summary on job cards. The stored descriptions from Greenhouse, Lever and Ashby don't carry the application form, so it wasn't worth adding to the scoring call. (Greenhouse's `questions=true` could give it free, for Greenhouse only.)
 - Desired sectors (`settings.prefilter_sectors`, edited on the Profile page's "What are you looking
   for?" card) feed three places: `core/prefilter.py`'s rule-based scorer (boost on a text match,
@@ -647,7 +647,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
     organizations" (`POST /api/network/rate`) until they're redone. A failure leaves the free tiers
     and shows `network_orgs_error`.
   - **The "My Network" tab** (`pages/NetworkPage.tsx`, route `/network`, after Manage Sources;
-    moved out of Manage Sources on 2026-11-16 and left out of the demo's nav) holds the "Your
+    moved out of Manage Sources on 2026-11-16 ; in the demo since 2026-12-19) holds the "Your
     LinkedIn network" card (`NetworkSection`): steps to get (shown only before an upload, or once
     "Upload a newer file" is clicked or the connections are removed; `showSteps`; nothing that depends on an upload shows until the data has loaded, `loaded`, so the how-to no longer flashes up) (LinkedIn's "Download my data": the full archive, since
     Connections left the pick-a-file list; wait for LinkedIn's email; checked 2026-11-16)
@@ -703,7 +703,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   - **Job cards:** `GET /api/jobs/ranked` and the digest routes add `connections` (a count per
     organization; `network.add_counts`), shown as a teal "N connections" chip; the job's card has
     "People you know here" (`GET /api/network/job/{id}`, `PeopleYouKnow`). Nothing on My Jobs (the
-    owner's call). All of it is hidden in the demo, which has no connections.
+    owner's call). The demo has its own fictional connections (see "The demo").
 - `src/jobhunt/ingest/adapters/` — one module per source kind (`greenhouse`, `lever`, `ashby`,
   `adzuna`, `remoteok`, `custom_board`). Each `fetch(source: dict) -> list[dict]` returns raw
   posting dicts; the pipeline does dedup/upsert/normalization uniformly across all of them. Every
@@ -872,7 +872,7 @@ PYTHONPATH=src uv run uvicorn jobhunt.api.main:app --reload --port 8000
   - **The "Daily run audit"** (asked 2026-11-17; `core/run_audit.py`, `GET
     /api/digest/run-audit?date=&tz=`, registered before `/{digest_date}`; `components/RunAudit.tsx`).
     It sits in New & Noteworthy's job-card column, after the cards and a thin line (`.audit-divider`) (under the empty-day card when there are none; moved there from Settings the same day), reloads after
-    a Refresh, and is hidden in the demo. Each check is listed by kind (asked 2026-11-18): "read sources and ran the relevance check, no
+    a Refresh, and is in the demo (since 2026-12-19). Each check is listed by kind (asked 2026-11-18): "read sources and ran the relevance check, no
     scoring" for the 10am read, else "read sources and scored N jobs" (`checks[].kind`/`scored`). For a day in the
     browser's time zone, picked on a month calendar hidden until the header's day button is clicked (`DayPicker`: the day's name with its status dot; the calendar floats over the card and closes on a pick, an outside click or Escape; asked 2026-11-18) (`AuditCalendar`, `GET
     /api/digest/run-calendar?month=YYYY-MM&tz=` → `run_audit.calendar()`; asked 2026-11-18 in place
@@ -1632,7 +1632,14 @@ no Claude calls, nothing from `data/`.
   highlighted rationales, New & Noteworthy for two days, My Jobs in every status, tailored documents,
   Jobby chats and usage. Every organization, link (`.example`) and email (`@example.com`) is made up;
   organizations are web-page sources, since a made-up Greenhouse/Lever/Ashby slug would link to the
-  real site.
+  real site. Brought up to date on 2026-12-19 with what came after it: My Network (about 30
+  LinkedIn connections on `linkedin.example`, Claude's organization ratings as `network_orgs`, one
+  added by hand, one priority of Jordan's own, two reached out to; four colleagues at Common
+  Ledger left out), the run audit (each day's 10am read and 2pm check with `audit_json`, jobs found
+  at the read and scored at the check, so its counts agree; `FAILED_DAY`'s 2pm check failed, red on
+  the calendar), two of Jordan's own ratings (`RATING_CORRECTIONS`, through `ratings.correct`),
+  reasons on the Not Interested marks (`PASS_NOTES`), and Usage log rows for batch scoring, the
+  organization ratings, sector suggestions and chat titles.
 - **Seed:** `demo/seed.py` builds a throwaway database from it with the app's own code where no Claude
   call is needed (`add_to_digest`, `write_resume_edits` with fixed edit plans).
 - **Record:** `demo/record.py` runs the real app on that database as Jordan (a non-admin) and saves
@@ -1646,10 +1653,17 @@ no Claude calls, nothing from `data/`.
   `apiFetch()`: a GET from the recording, anything else a 403 and a toast (`DemoBanner`). It moves
   every date forward by the time since recording (date-times exactly, dates by whole days, digest
   paths too), except `/api/changelog`. `DEMO` is a build-time constant, so the real bundle has none
-  of it. Download URLs (`api.ts`) point at the recorded files.
+  of it. Download URLs (`api.ts`) point at the recorded files. The run audit is recorded in
+  `AUDIT_TZ` (America/New_York) under paths without `tz` (today's, and each of the last
+  `AUDIT_DAYS` by `?date=`), which `demo.ts` drops from the request; its calendar is one recording
+  of every day since the account began, cut to the month asked for (`monthOf`), its date keys
+  shifted too.
 - **Read-only UI:** `DEMO &&`/`!DEMO &&` hide Jobby's message box, starters, "Ask about this", new
-  chat and delete; "+ Add more", "Add a source manually" and "Check my sources now"; "Add a job"; and
-  upload buttons. Everything else stays visible and is refused with the toast.
+  chat and delete; "+ Add more", "Add a source manually" and "Check my sources now"; "Add a job";
+  upload buttons; and on My Network the upload, "Remove them" and "+ Add a contact" (outreach's
+  "Open in Jobby" shows the toast, since the demo's Jobby can't send). Everything else stays
+  visible and is refused with the toast: rating chips, "Score this job", "Tailor for a job", the
+  run audit's buttons, priority and reached out.
 - **Guided tour:** the same one the app has (see "Guided tour" above), started on a first visit to the
   demo's home and remembered in `localStorage` (`jsa-demo-tour-done`), with Jordan-specific wording.
 - **Sticky header:** `App.tsx`'s `AppHead` wraps the top bar (and the demo bar) in one sticky

@@ -323,7 +323,7 @@ function MyDocuments({
       {error && <p className="error-text small">{error}</p>}
       <CurrentDoc kind="resume" doc={currentResume} onChanged={changed} onError={setError} />
       <CurrentDoc kind="cover_letter" doc={currentCoverLetter} onChanged={changed} onError={setError} />
-      {!DEMO && currentResume && <TailorForJob onMade={onGenerated} />}
+      {currentResume && <TailorForJob onMade={onGenerated} />}
       <OlderDocs docs={older} onChanged={changed} onError={setError} />
       {libraryPath && (
         <p className="muted small" style={{ margin: "10px 0 0" }}>

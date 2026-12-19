@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { api, ApiError, DigestEntry, DigestStatus, RunProgress, runProgressText } from "../api";
 import { RunAuditCard } from "../components/RunAudit";
 import { Spinner } from "../components/Spinner";
-import { DEMO } from "../demo";
 import {
   DEFAULT_JOB_FILTERS,
   FilteredEmptyState,
@@ -110,12 +109,8 @@ export default function DigestPage() {
               />
             ))}
             {/* In the cards' column, so it's their width and never runs under the sidebar. */}
-            {!DEMO && (
-              <>
-                <hr className="audit-divider" />
-                <RunAuditCard reload={audited} />
-              </>
-            )}
+            <hr className="audit-divider" />
+            <RunAuditCard reload={audited} />
           </div>
           <aside className="list-side">
             <JobFilterBar jobs={entries} filters={filters} onChange={setFilters} />
@@ -123,7 +118,7 @@ export default function DigestPage() {
         </div>
       )}
 
-      {!DEMO && !loading && entries.length === 0 && <RunAuditCard reload={audited} />}
+      {!loading && entries.length === 0 && <RunAuditCard reload={audited} />}
     </div>
   );
 }

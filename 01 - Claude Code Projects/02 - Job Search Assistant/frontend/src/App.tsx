@@ -33,7 +33,7 @@ const NAV_LINKS = [
   { to: "/jobby", label: "Jobby" },
   { to: "/sources", label: "Manage Sources" },
   // Your LinkedIn connections (D-036; its own tab since 2026-11-16). Not in the demo: it has no network.
-  ...(DEMO ? [] : [{ to: "/network", label: "My Network" }]),
+  { to: "/network", label: "My Network" },
   { to: "/profile", label: "Profile" },
 ];
 
@@ -116,7 +116,7 @@ function AppMain({
         <Route path="/tracker" element={<MyJobsPage />} />
         <Route path="/jobby" element={<JobbyPage />} />
         <Route path="/sources" element={<ManageSourcesPage />} />
-        {!DEMO && <Route path="/network" element={<NetworkPage />} />}
+        <Route path="/network" element={<NetworkPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/settings" element={<SettingsPage />} />
         {isAdmin && <Route path="/admin" element={<AdminPage />} />}

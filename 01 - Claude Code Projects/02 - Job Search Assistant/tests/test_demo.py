@@ -15,19 +15,17 @@ FRONTEND = Path(__file__).resolve().parents[1] / "frontend" / "src"
 # Paths the frontend only ever writes to (POST/PUT/PATCH/DELETE) or links to as a file. The demo
 # refuses every write, so these need no recording.
 NOT_RECORDED = {
-    # Your LinkedIn network (D-036): never in the demo, which has no connections and hides the section.
-    "/api/network",
+    # Your LinkedIn network (D-036): the demo records /api/network and /api/network/job/{id}; these write.
     "/api/network/connections",
     "/api/network/rate",
     "/api/network/reached-out",
     "/api/network/contacts",
     "/api/network/contacts/{}",
     "/api/network/priority",
-    "/api/digest/run-audit?{}",  # the card is hidden in the demo
-    "/api/jobs/{}/rating",  # write-only: the demo shows plain badges
-    "/api/jobs/{}/gone",  # write-only: hidden in the demo
-    "/api/digest/run-calendar?{}",  # its calendar, likewise
-    "/api/network/job/{}",
+    "/api/jobs/{}/rating",
+    "/api/jobs/{}/gone",
+    # Recorded as /api/digest/run-calendar, every day at once; src/demo.ts cuts the month asked for.
+    "/api/digest/run-calendar?{}",
     "/api/access/request",
     "/api/admin/scoring-experiment",
     "/api/admin/users",
@@ -114,6 +112,29 @@ def test_recorded_answers_are_the_real_apps(recording):
     assert len(threads) == 4
     for t in threads:
         assert data["responses"][f"/api/jobby/thread?thread_id={t['id']}"]["body"]["messages"]
+
+
+def test_newer_features_have_data(recording):
+    """My Network, the run audit and its calendar, and Jordan's own ratings (asked 2026-12-19)."""
+    _, data = recording
+    r = data["responses"]
+    network = r["/api/network"]["body"]
+    assert network["count"] > 20 and all(network["tiers"][t] for t in ("High", "Medium", "Low"))
+    assert network["suggested_sources"]
+    everyone = [p for t in network["tiers"].values() for p in t] + network["not_listed"]
+    assert any(p["manual"] for p in everyone) and any(p["reached_out"] for p in everyone)
+    assert any(p["priority"] for p in everyone)
+    assert any(r[p]["body"] for p in r if p.startswith("/api/network/job/"))
+
+    audit = r["/api/digest/run-audit"]["body"]
+    assert [c["kind"] for c in audit["checks"]] == ["read", "score"]
+    assert audit["sources"]["recorded"] and audit["scored"] is not None
+    days = r["/api/digest/run-calendar"]["body"]["days"]
+    assert {"ran", "failed", "none"} <= set(days.values())
+    for day in sorted(days)[-15:]:  # every recent day of the calendar opens its audit
+        assert f"/api/digest/run-audit?date={day}" in r
+
+    assert any(j.get("rated_by_you") for j in r["/api/jobs/ranked"]["body"])
 
 
 def test_downloads_are_real_files(recording):

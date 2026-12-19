@@ -5,7 +5,6 @@ import { api, ApiError, APPLICATION_STATUS_LABELS, ApplicationStatus, ScoredJob 
 import { Markdown } from "./Markdown";
 import { Modal } from "./Modal";
 import { Spinner } from "./Spinner";
-import { DEMO } from "../demo";
 
 export function daysAgo(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -130,14 +129,6 @@ export function RatingChips({
 }) {
   const [open, setOpen] = useState(false);
   if (!job.interest_fit || !job.candidate_fit) return null;
-  if (DEMO) {
-    return (
-      <>
-        <FitBadge label="Interest" value={job.interest_fit} />
-        <FitBadge label="Fit" value={job.candidate_fit} />
-      </>
-    );
-  }
   const yours = !!job.rated_by_you;
   const chip = (label: string, value: string) => (
     <button
@@ -662,7 +653,7 @@ export function ScoredJobCard({
                 ? "Not scored: its title looked like a clear mismatch"
                 : "Not yet scored"}
             </span>
-            {!DEMO && <ScoreButton jobId={job.id} onScored={setScore} />}
+            <ScoreButton jobId={job.id} onScored={setScore} />
           </>
         )}
       </div>

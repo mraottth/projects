@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 import { api, Application, APPLICATION_STATUS_LABELS, GeneratedDoc, Job } from "../api";
 import { Markdown } from "../components/Markdown";
 import { daysAgo, rationaleClass, RatingChips, ScoreButton } from "../components/ScoredJobCard";
-import { DEMO } from "../demo";
 import { Spinner } from "../components/Spinner";
 import { tidyDescription } from "../descriptionText";
 
@@ -116,7 +115,7 @@ export default function JobDetailPage({ jobId: shownId }: { jobId?: number } = {
           <h2>Scoring</h2>
           <div className="badge-row">
             <span className="muted small">Not yet scored.</span>
-            {!DEMO && <ScoreButton jobId={jobId} onScored={() => refresh()} />}
+            <ScoreButton jobId={jobId} onScored={() => refresh()} />
           </div>
         </div>
       )}
@@ -186,7 +185,7 @@ export default function JobDetailPage({ jobId: shownId }: { jobId?: number } = {
         {error && <p className="error-text small">{error}</p>}
       </div>
 
-      {!DEMO && <PeopleYouKnow jobId={jobId} company={job.company} jobTitle={job.title} />}
+      <PeopleYouKnow jobId={jobId} company={job.company} jobTitle={job.title} />
 
       {docs.map((doc) => (
         <div className="card" key={doc.id}>

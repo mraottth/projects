@@ -798,10 +798,62 @@ JOBS = [
     ),
     ("ro_3", "remoteok", "Lumen Civic", "Data Lead", "Remote", "remote", None, 2, None, None, None, None),
     # Set aside by the title screen (SET_ASIDE below): clear mismatches, never scored.
-    ("ts_1", "mission_data", "Clearwater Legal Group", "Senior Litigation Counsel", "Washington, DC", "onsite", None, 1, None, None, None, None),
-    ("ts_2", "dc_impact", "Beacon Health Services", "Registered Nurse, Night Shift", "Washington, DC", "onsite", None, 2, None, None, None, None),
-    ("ts_3", "public_interest", "Northwind SaaS", "Enterprise Account Executive", "Remote (US)", "remote", None, 3, None, None, None, None),
-    ("ts_4", "data4good", "Open Health Commons", "Summer Intern, Communications", "Remote (US)", "remote", None, 4, None, None, None, None),
+    (
+        "ts_1",
+        "mission_data",
+        "Clearwater Legal Group",
+        "Senior Litigation Counsel",
+        "Washington, DC",
+        "onsite",
+        None,
+        1,
+        None,
+        None,
+        None,
+        None,
+    ),
+    (
+        "ts_2",
+        "dc_impact",
+        "Beacon Health Services",
+        "Registered Nurse, Night Shift",
+        "Washington, DC",
+        "onsite",
+        None,
+        2,
+        None,
+        None,
+        None,
+        None,
+    ),
+    (
+        "ts_3",
+        "public_interest",
+        "Northwind SaaS",
+        "Enterprise Account Executive",
+        "Remote (US)",
+        "remote",
+        None,
+        3,
+        None,
+        None,
+        None,
+        None,
+    ),
+    (
+        "ts_4",
+        "data4good",
+        "Open Health Commons",
+        "Summer Intern, Communications",
+        "Remote (US)",
+        "remote",
+        None,
+        4,
+        None,
+        None,
+        None,
+        None,
+    ),
 ]
 
 # Set aside by the title screen as clear mismatches (never scored; hidden on All Jobs unless asked).
@@ -889,6 +941,19 @@ FEEDBACK = [
     ("td_2", "not_interested"),
     ("ns_sr", "maybe"),
     ("td_head", "maybe"),
+]
+
+# Why Jordan passed (the Not Interested dialog's reasons, D-038), on the not_interested marks above.
+PASS_NOTES = {
+    "d4g_2": "Wrong sector — ad tech growth work isn't what I'm after",
+    "ro_2": "Too junior",
+    "td_2": "Too junior; Pay too low",
+}
+
+# Jordan's own ratings (D-039): job key, interest, fit, why. Their chips show a dot and "(yours)".
+RATING_CORRECTIONS = [
+    ("ns_2", "High", "High", "Product analytics for a civic platform is exactly my lane."),
+    ("bw_2", "High", "Med", None),
 ]
 
 # Tailored resumes: job key -> edit plan against RESUME (exact anchors).
@@ -1086,3 +1151,70 @@ As {title}, you'll {verb} our work on data and evidence. {summary}
 
 *{company} is an equal opportunity employer.* This posting is fictional, written for the Job Search \
 Assistant demo."""
+
+
+# ---------------------------------------------------------------------------------------------
+# My Network (D-036): Jordan's LinkedIn connections, as LinkedIn's Connections.csv would have them.
+# Profile links are on linkedin.example, so nothing points at a real person.
+#   first, last, organization, position, connected (days ago)
+CONNECTIONS = [
+    # Common Ledger is Jordan's current employer: the app guesses it from the resume and leaves them out.
+    ("Priya", "Nair", "Common Ledger", "VP, Product", 900),
+    ("Sam", "Okafor", "Common Ledger", "Data Engineer", 700),
+    ("Lena", "Hoffman", "Common Ledger", "Senior Analyst", 500),
+    ("Marcus", "Bell", "Common Ledger", "Program Manager", 650),
+    # Organizations Jordan follows, with jobs on the list
+    ("Dana", "Whitfield", "Civic Signal", "Chief Technology Officer", 1400),
+    ("Theo", "Marsh", "Civic Signal", "Senior Recruiter", 300),
+    ("Aisha", "Grant", "Civic Signal", "Data Scientist", 1100),
+    ("Rafael", "Ortiz", "Harbor Benefits", "Director of Product", 800),
+    ("Mei", "Chen", "Harbor Benefits", "Analytics Engineer", 400),
+    ("Kofi", "Mensah", "Brightwater Health Data", "Head of People", 1500),
+    ("Elena", "Vasquez", "Open Ballot Lab", "Executive Director", 2100),
+    ("Ben", "Stroud", "Open Ballot Lab", "Research Associate", 200),
+    ("Hannah", "Lowe", "Fieldwork Health", "Director of Analytics", 1700),
+    ("Grace", "Kim", "Open Health Commons", "Talent Partner", 600),
+    ("Omar", "Haddad", "Northstar Public", "Senior Data Scientist", 1000),
+    ("Ruth", "Adeyemi", "Tidewater Climate", "Chief Operating Officer", 1900),
+    # Organizations Jordan doesn't follow yet (they show under "Organizations to consider tracking")
+    ("Nina", "Patel", "Civic Data Collaborative", "Director of Analytics", 1300),
+    ("Joel", "Fischer", "Civic Data Collaborative", "Data Analyst", 350),
+    ("Tessa", "Morgan", "Commonwealth Evaluation Group", "Principal, Evaluation", 2300),
+    ("Luis", "Romero", "Bayside Benefits Lab", "Head of Data", 750),
+    # Elsewhere
+    ("Ivy", "Brooks", "Pixelmint", "Senior Data Analyst", 1200),
+    ("Chris", "Dunn", "Keystone Insurance Group", "Actuarial Analyst", 2600),
+    ("Alex", "Rivers", "Rivers Bakery", "Owner", 3000),
+    ("Paula", "Quinn", "Cedar Dental Group", "Office Manager", 2800),
+    # Jordan's line of work at organizations that don't fit (Low)
+    ("Derek", "Lam", "Summit Outdoor Supply", "Director of Analytics", 1250),
+    ("Fatima", "Rahman", "Northfield Savings Bank", "Data Science Manager", 950),
+    ("Tom", "Becker", "Halcyon Hotels", "Head of Business Intelligence", 2200),
+    ("Morgan", "Lee", "Brightline Ads", "Account Director", 1600),
+    ("Jamie", "Shaw", "Granite Federal Solutions", "Program Analyst", 1800),
+]
+
+# Added by hand on My Network ("+ Add a contact"), not from the file.
+MANUAL_CONNECTIONS = [
+    ("Sofia", "Delgado", "Lantern Learning", "Director of Research"),
+]
+
+# Jordan's own priority for someone (overriding ours), and who Jordan has already written to.
+NETWORK_PRIORITY = {("Ben", "Stroud"): "High"}
+REACHED_OUT = {("Dana", "Whitfield"): 6, ("Hannah", "Lowe"): 12}
+
+# Claude's read of the organizations' names (by name only), as the upload would save it.
+NETWORK_ORGS = {
+    "Civic Signal": ("fit", "Builds tools for state benefit programs, right where your work sits."),
+    "Harbor Benefits": ("fit", "Benefits access at scale, close to your Common Ledger work."),
+    "Brightwater Health Data": ("fit", "Public health data, where your Medicaid outreach work applies."),
+    "Open Ballot Lab": ("interest", "Democracy work you've said you care about."),
+    "Fieldwork Health": ("fit", "Community health measurement, a strong match for your background."),
+    "Open Health Commons": ("fit", "Open health data infrastructure, close to your warehouse work."),
+    "Northstar Public": ("interest", "Civic platforms, near the work you're after."),
+    "Tidewater Climate": ("interest", "Climate resilience: a sector you listed, newer ground for you."),
+    "Civic Data Collaborative": ("fit", "Analytics for city governments, right in your lane."),
+    "Commonwealth Evaluation Group": ("interest", "Program evaluation, near your outcomes work."),
+    "Bayside Benefits Lab": ("fit", "Benefits research, close to what you do now."),
+    "Lantern Learning": ("interest", "Education data, one of your listed sectors."),
+}

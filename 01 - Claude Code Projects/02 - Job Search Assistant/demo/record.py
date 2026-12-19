@@ -15,7 +15,7 @@ import os
 import shutil
 import sys
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +52,13 @@ FIXED = [
     "/api/jobby/threads",
     "/api/jobby/thread",
     "/api/changelog",
+    "/api/network",
 ]
+
+# The run audit and its calendar are asked for in the browser's time zone; the demo answers in this
+# one, whatever the viewer's (src/demo.ts drops `tz`).
+AUDIT_TZ = "America/New_York"
+AUDIT_DAYS = 15
 
 
 # The Daily email card reads these to say email is set up; nothing is ever sent (no POST is made).
@@ -122,8 +128,33 @@ def record(out_dir: Path) -> dict:
             get(f"/api/generate/history?job_id={job_id}")
         for app_row in responses["/api/applications"]["body"]:
             get(f"/api/jobby/thread?job_id={app_row['job_id']}")
-        for date in responses["/api/digest/dates"]["body"]:
-            get(f"/api/digest/{date}")
+        for digest_day in responses["/api/digest/dates"]["body"]:
+            get(f"/api/digest/{digest_day}")
+        for job_id in sorted(job_ids):
+            get(f"/api/network/job/{job_id}")
+
+        # The run audit, saved under tz-free paths: today's (no date) and each recent day's, plus
+        # one calendar holding every day since the account began (src/demo.ts serves each month).
+        def audit_get(path: str, key: str) -> None:
+            get(path)
+            responses[key] = responses.pop(path)
+
+        tz = f"tz={AUDIT_TZ.replace('/', '%2F')}"
+        audit_get(f"/api/digest/run-audit?{tz}", "/api/digest/run-audit")
+        today = date.fromisoformat(responses["/api/digest/run-audit"]["body"]["date"])
+        for n in range(AUDIT_DAYS):
+            day = (today - timedelta(days=n)).isoformat()
+            audit_get(f"/api/digest/run-audit?{tz}&date={day}", f"/api/digest/run-audit?date={day}")
+        calendar: dict = {}
+        month = today.replace(day=1)
+        while True:
+            resp = client.get(f"/api/digest/run-calendar?{tz}&month={month:%Y-%m}", headers=as_jordan).json()
+            calendar = {**resp, "days": {**calendar.get("days", {}), **resp["days"]}}
+            if month.isoformat() <= resp["first"]:
+                break
+            month = (month - timedelta(days=1)).replace(day=1)
+        responses["/api/digest/run-calendar"] = {"status": 200, "body": {**calendar, "month": None}}
+
         for chat in responses["/api/jobby/threads"]["body"]:
             get(f"/api/jobby/thread?thread_id={chat['id']}")
 

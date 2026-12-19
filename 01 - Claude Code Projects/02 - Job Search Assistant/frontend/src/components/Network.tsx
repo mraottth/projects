@@ -7,6 +7,7 @@ import {
   NetworkTier,
   PersonAtJob,
 } from "../api";
+import { DEMO, DEMO_READONLY_EVENT } from "../demo";
 import { JobbyLogo } from "./JobbyLogo";
 import { Modal } from "./Modal";
 import { Spinner } from "./Spinner";
@@ -476,7 +477,10 @@ export function OutreachButton({
           <div className="form-actions">
             <button
               className="primary"
-              onClick={() => navigate(outreachLink(person, a))}
+              onClick={() =>
+                // The demo's Jobby can't send, so the draft would go nowhere.
+                DEMO ? window.dispatchEvent(new Event(DEMO_READONLY_EVENT)) : navigate(outreachLink(person, a))
+              }
             >
               Open in Jobby →
             </button>
@@ -717,6 +721,7 @@ export function NetworkSection({
               onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
             />
             <button
+              hidden={DEMO}
               className={has ? "ghost" : "primary"}
               onClick={() => {
                 if (has) setShowSteps(true);
@@ -736,11 +741,16 @@ export function NetworkSection({
               <span className="muted small">
                 {info!.count.toLocaleString()} connections
                 {info!.uploaded_at &&
-                  `, uploaded ${new Date(info!.uploaded_at).toLocaleDateString()}`}{" "}
-                ·{" "}
-                <button className="link small" onClick={remove}>
-                  Remove them
-                </button>
+                  `, uploaded ${new Date(info!.uploaded_at).toLocaleDateString()}`}
+                {!DEMO && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <button className="link small" onClick={remove}>
+                      Remove them
+                    </button>
+                  </>
+                )}
               </span>
             )}
           </div>
@@ -784,7 +794,7 @@ export function NetworkSection({
         <div className="card network">
           <div className="network-reach-head">
             <h3 className="network-heading first">Who to reach out to</h3>
-            <AddContact onAdded={added} />
+            {!DEMO && <AddContact onAdded={added} />}
           </div>
           {notice && <p className="muted small">{notice}</p>}
           <div className="seg network-tiers" role="tablist">

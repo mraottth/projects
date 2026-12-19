@@ -71,12 +71,16 @@ const DEMO_STEPS: Step[] = [
   },
 ];
 
-// The same tabs for a real person, about their own data, plus My Network (not in the demo).
+// My Network comes after Manage Sources, in both.
 const NETWORK_STEP: Step = {
   path: "/network",
   selector: '.topbar nav a[data-path="/network"]',
   title: "My Network",
   body: "Upload your LinkedIn connections to see who to reach out to about the jobs you want, sorted High, Medium and Low, with Jobby ready to draft the note.",
+};
+const DEMO_NETWORK_STEP: Step = {
+  ...NETWORK_STEP,
+  body: "Jordan's LinkedIn connections, sorted by who's worth reaching out to about the jobs Jordan wants, with the organizations they work at rated for fit and Jobby ready to draft the note.",
 };
 const APP_STEPS: Step[] = DEMO_STEPS.flatMap((step) => {
   if (step.path === "/jobby")
@@ -88,7 +92,9 @@ const APP_STEPS: Step[] = DEMO_STEPS.flatMap((step) => {
     ];
   return step.path === "/sources" ? [step, NETWORK_STEP] : [step];
 });
-const STEPS = DEMO ? DEMO_STEPS : APP_STEPS;
+const STEPS = DEMO
+  ? DEMO_STEPS.flatMap((step) => (step.path === "/sources" ? [step, DEMO_NETWORK_STEP] : [step]))
+  : APP_STEPS;
 
 function readDone(): boolean {
   try {
